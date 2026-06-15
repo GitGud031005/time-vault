@@ -1,0 +1,69 @@
+export interface Task {
+  id: string
+  title: string
+  description: string
+  category: 'work' | 'study' | 'health' | 'personal' | 'general'
+  difficulty: 'easy' | 'medium' | 'hard' | 'epic'
+  pointsReward: number
+  isPermanent: number // 1 or 0
+  recurrence: 'daily' | 'weekly' | 'monthly' | null
+  status: 'pending' | 'in_progress' | 'completed' | 'archived'
+  createdAt: string
+  completedAt: string | null
+  dueDate: string | null
+}
+
+export interface MonitoredApp {
+  id: string
+  name: string
+  processName: string
+  category: 'entertainment' | 'social' | 'gaming' | 'other'
+  iconPath: string | null
+  pointsPerMinute: number
+  dailyThreshold: number
+  isBlocked: number // 1 or 0
+  isTracked: number // 1 or 0
+  createdAt: string
+}
+
+// IPC Type Declarations for Window Interface
+declare global {
+  interface Window {
+    api: {
+      tasks: {
+        getAll: (filters?: { status?: string; category?: string }) => Promise<Task[]>
+        create: (data: any) => Promise<Task>
+        update: (id: string, data: any) => Promise<Task>
+        complete: (id: string) => Promise<{ task: Task; pointsEarned: number }>
+        delete: (id: string) => Promise<boolean>
+      }
+      points: {
+        getBalance: () => Promise<number>
+        getHistory: (page: number, limit: number) => Promise<{ entries: any[]; total: number }>
+        getTodaySummary: () => Promise<{ earned: number; spent: number; net: number }>
+      }
+      apps: {
+        getAll: () => Promise<MonitoredApp[]>
+        add: (data: any) => Promise<MonitoredApp>
+        update: (id: string, data: any) => Promise<MonitoredApp>
+        remove: (id: string) => Promise<boolean>
+        detectRunning: () => Promise<{ name: string; pid: number }[]>
+      }
+      usage: {
+        getToday: () => Promise<any[]>
+      }
+      settings: {
+        get: (key: string) => Promise<string | null>
+        set: (key: string, value: string) => Promise<boolean>
+        getAll: () => Promise<any[]>
+      }
+      window: {
+        minimize: () => Promise<void>
+        maximize: () => Promise<void>
+        close: () => Promise<void>
+      }
+      on: (channel: string, callback: (...args: any[]) => void) => void
+      removeListener: (channel: string) => void
+    }
+  }
+}
