@@ -6,6 +6,7 @@ import { PointsService } from './points.service'
 import { BlockerService } from './blocker.service'
 import { UsageService } from './usage.service'
 import { TaskService } from './task.service'
+import { LoanService } from './loan.service'
 import { WebContents } from 'electron'
 
 interface ActiveSession {
@@ -23,8 +24,8 @@ export class MonitorService {
   private pointsService: PointsService
   private blockerService: BlockerService
   private usageService: UsageService
-  
   private taskService: TaskService
+  private loanService: LoanService
   
   private timer: NodeJS.Timeout | null = null
   private activeSessions = new Map<string, ActiveSession>()
@@ -34,12 +35,14 @@ export class MonitorService {
     pointsService: PointsService,
     blockerService: BlockerService,
     usageService: UsageService,
-    taskService: TaskService
+    taskService: TaskService,
+    loanService: LoanService
   ) {
     this.pointsService = pointsService
     this.blockerService = blockerService
     this.usageService = usageService
     this.taskService = taskService
+    this.loanService = loanService
   }
 
   setWebContents(webContents: WebContents) {
@@ -72,8 +75,13 @@ export class MonitorService {
   private async tick() {
     // 0. Check task deadlines and deduct penalties
     const expiredCount = this.taskService.checkDeadlines()
-    if (expiredCount > 0) {
+    
+    // 0.1 Accrue interest for active loans
+    const accruedInterest = this.loanService.accrueInterest()
+
+    if (expiredCount > 0 || accruedInterest > 0) {
       this.notifyRenderer('points:updated', this.pointsService.getBalance())
+      this.notifyRenderer('loans:updated')
     }
 
     // 1. Fetch running system processes

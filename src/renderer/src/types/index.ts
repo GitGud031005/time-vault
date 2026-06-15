@@ -29,6 +29,15 @@ export interface MonitoredApp {
   createdAt: string
 }
 
+export interface Loan {
+  id: string
+  principal: number
+  interest: number
+  status: 'active' | 'paid'
+  createdAt: string
+  lastInterestAppliedAt: string
+}
+
 // IPC Type Declarations for Window Interface
 declare global {
   interface Window {
@@ -68,6 +77,11 @@ declare global {
       shell: {
         openPath: (path: string) => Promise<boolean>
         openExternal: (url: string) => Promise<boolean>
+      }
+      loans: {
+        getActive: () => Promise<Loan[]>
+        take: (amount: number) => Promise<Loan>
+        repay: (id: string, amount: number) => Promise<Loan>
       }
       on: (channel: string, callback: (...args: any[]) => void) => void
       removeListener: (channel: string) => void

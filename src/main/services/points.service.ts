@@ -10,7 +10,7 @@ export class PointsService {
       .select({ total: sql<number>`SUM(amount)` })
       .from(timePointsLedger)
       .get()
-    return Math.max(0, result?.total || 0)
+    return result?.total || 0
   }
 
   earnPoints(amount: number, reason: string, referenceId?: string): void {

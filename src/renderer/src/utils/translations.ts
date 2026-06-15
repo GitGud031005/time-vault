@@ -89,7 +89,22 @@ export const translations = {
     themeLight: 'Light Mode',
     langEn: 'English',
     langVi: 'Tiếng Việt',
-    settingsSaved: 'Settings saved successfully!'
+    settingsSaved: 'Settings saved successfully!',
+    
+    // Loans
+    loanTitle: 'Time Points Loan Center',
+    loanActiveList: 'Active Loans',
+    loanRepayBtn: 'Repay',
+    loanGetBtn: 'Get Loan',
+    loanPrincipal: 'Principal',
+    loanInterest: 'Interest',
+    loanSelectAmount: 'Select Loan Amount:',
+    loanConfirmTakeTitle: 'Confirm Loan Request',
+    loanConfirmTakeDesc: 'Taking a loan will immediately credit your vault, but interest will accumulate at 10% daily until paid back in full.',
+    loanRepayTitle: 'Repay Loan',
+    loanRepayDesc: 'Enter the amount you wish to repay towards this loan:',
+    loanRepayAmountLabel: 'Amount to pay (pts):',
+    loanNegativeWarning: 'Your vault balance is negative! Earn points or request a loan to re-enable app access.'
   },
   vi: {
     // Navigation
@@ -181,7 +196,22 @@ export const translations = {
     themeLight: 'Giao Diện Sáng',
     langEn: 'English',
     langVi: 'Tiếng Việt',
-    settingsSaved: 'Lưu cấu hình thành công!'
+    settingsSaved: 'Lưu cấu hình thành công!',
+
+    // Loans
+    loanTitle: 'Trung Tâm Vay Điểm Tích Lũy',
+    loanActiveList: 'Các Khoản Vay Hoạt Động',
+    loanRepayBtn: 'Trả Nợ',
+    loanGetBtn: 'Vay Điểm',
+    loanPrincipal: 'Nợ gốc',
+    loanInterest: 'Lãi tích lũy',
+    loanSelectAmount: 'Chọn số lượng vay:',
+    loanConfirmTakeTitle: 'Xác Nhận Vay Điểm',
+    loanConfirmTakeDesc: 'Khoản vay sẽ lập tức cộng điểm vào kho của bạn, nhưng lãi suất 10% mỗi ngày sẽ tích lũy cho đến khi được thanh toán đầy đủ.',
+    loanRepayTitle: 'Thanh Toán Khoản Vay',
+    loanRepayDesc: 'Nhập số điểm bạn muốn thanh toán cho khoản vay này:',
+    loanRepayAmountLabel: 'Số điểm thanh toán:',
+    loanNegativeWarning: 'Số dư tài khoản của bạn đang âm! Vui lòng hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục truy cập ứng dụng.'
   }
 }
 

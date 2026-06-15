@@ -89,5 +89,14 @@ function initializeTables(sqlite: Database.Database) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS loans (
+      id TEXT PRIMARY KEY,
+      principal INTEGER NOT NULL,
+      interest INTEGER NOT NULL DEFAULT 0,
+      status TEXT DEFAULT 'active',
+      created_at TEXT DEFAULT (datetime('now')),
+      last_interest_applied_at TEXT DEFAULT (datetime('now'))
+    );
   `)
 }

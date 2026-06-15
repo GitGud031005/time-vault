@@ -53,9 +53,16 @@ const api = {
     openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url)
   },
 
+  // Loans
+  loans: {
+    getActive: () => ipcRenderer.invoke('loans:getActive'),
+    take: (amount: number) => ipcRenderer.invoke('loans:take', amount),
+    repay: (id: string, amount: number) => ipcRenderer.invoke('loans:repay', id, amount)
+  },
+
   // Real-time Event Subscriptions
   on: (channel: string, callback: (...args: any[]) => void) => {
-    const allowed = ['points:updated', 'app:blocked', 'monitor:status']
+    const allowed = ['points:updated', 'app:blocked', 'monitor:status', 'loans:updated']
     if (allowed.includes(channel)) {
       ipcRenderer.on(channel, (_event, ...args) => callback(...args))
     }

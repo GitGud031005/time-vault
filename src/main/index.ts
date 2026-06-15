@@ -13,6 +13,8 @@ import { registerPointsHandlers } from './ipc/points.ipc'
 import { registerAppHandlers } from './ipc/apps.ipc'
 import { registerUsageHandlers } from './ipc/usage.ipc'
 import { registerSettingsHandlers } from './ipc/settings.ipc'
+import { registerLoanHandlers } from './ipc/loans.ipc'
+import { LoanService } from './services/loan.service'
 
 let mainWindow: BrowserWindow | null = null
 let monitorService: MonitorService | null = null
@@ -103,7 +105,8 @@ app.whenReady().then(async () => {
   const taskService = new TaskService(pointsService)
   const blockerService = new BlockerService()
   const usageService = new UsageService()
-  monitorService = new MonitorService(pointsService, blockerService, usageService, taskService)
+  const loanService = new LoanService(pointsService)
+  monitorService = new MonitorService(pointsService, blockerService, usageService, taskService, loanService)
 
   // Register Handler Bridges
   registerTaskHandlers(taskService)
@@ -111,6 +114,7 @@ app.whenReady().then(async () => {
   registerAppHandlers()
   registerUsageHandlers(usageService)
   registerSettingsHandlers()
+  registerLoanHandlers(loanService)
 
   // Frameless UI Window Operations
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())

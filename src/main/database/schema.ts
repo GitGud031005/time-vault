@@ -59,3 +59,13 @@ export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull()
 })
+
+// Loans Table
+export const loans = sqliteTable('loans', {
+  id: text('id').primaryKey().$defaultFn(() => randomUUID()),
+  principal: integer('principal').notNull(),
+  interest: integer('interest').notNull().default(0),
+  status: text('status').default('active'), // 'active' | 'paid'
+  createdAt: text('created_at').default(sql`(datetime('now'))`),
+  lastInterestAppliedAt: text('last_interest_applied_at').default(sql`(datetime('now'))`)
+})
