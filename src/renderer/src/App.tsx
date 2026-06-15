@@ -9,10 +9,11 @@ import { HistoryPage } from './pages/HistoryPage'
 import { SettingsPage } from './pages/SettingsPage'
 
 function App(): React.JSX.Element {
-  const { currentPage } = useUiStore()
+  const { currentPage, initializeSettings } = useUiStore()
   const { fetchBalance, subscribeToUpdates } = usePointsStore()
 
   useEffect(() => {
+    initializeSettings()
     fetchBalance()
     const unsubscribe = subscribeToUpdates()
     return () => unsubscribe()

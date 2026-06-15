@@ -10,7 +10,8 @@ export async function seedDefaults() {
     { key: 'monitor.poll_interval_ms', value: '5000' },
     { key: 'monitor.enabled', value: 'true' },
     { key: 'blocker.warning_threshold_points', value: '5' },
-    { key: 'ui.theme', value: 'dark' }
+    { key: 'ui.theme', value: 'dark' },
+    { key: 'ui.language', value: 'en' }
   ]
 
   for (const item of defaultSettings) {

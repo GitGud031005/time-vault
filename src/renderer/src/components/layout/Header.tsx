@@ -1,13 +1,26 @@
 import React, { useState } from 'react'
 import { useUiStore } from '../../stores/uiStore'
+import { translations } from '../../utils/translations'
 
 export const Header: React.FC = () => {
-  const { currentPage } = useUiStore()
+  const { currentPage, language } = useUiStore()
   const [hoveredBtn, setHoveredBtn] = useState<string | null>(null)
+  const t = translations[language]
 
   const handleMinimize = () => window.api.window.minimize()
   const handleMaximize = () => window.api.window.maximize()
   const handleClose = () => window.api.window.close()
+
+  const getPageTitle = () => {
+    switch (currentPage) {
+      case 'dashboard': return t.dashboard
+      case 'tasks': return t.tasks
+      case 'apps': return t.apps
+      case 'history': return t.history
+      case 'settings': return t.settings
+      default: return t.dashboard
+    }
+  }
 
   const getButtonStyle = (btnName: string, isClose = false): React.CSSProperties => ({
     background: hoveredBtn === btnName 
@@ -39,9 +52,8 @@ export const Header: React.FC = () => {
     } as any}>
       <h1 style={{
         fontSize: 'var(--font-size-lg)',
-        fontWeight: 700,
-        textTransform: 'capitalize'
-      }}>{currentPage} Dashboard</h1>
+        fontWeight: 700
+      }}>{getPageTitle()}</h1>
 
       {/* Window Controls */}
       <div style={{ display: 'flex', gap: 'var(--space-2)', WebkitAppRegion: 'no-drag' } as any}>

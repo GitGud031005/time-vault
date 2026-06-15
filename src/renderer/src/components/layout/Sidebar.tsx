@@ -1,17 +1,19 @@
 import React from 'react'
 import { useUiStore, AppPages } from '../../stores/uiStore'
 import { usePointsStore } from '../../stores/pointsStore'
+import { translations } from '../../utils/translations'
 
 export const Sidebar: React.FC = () => {
-  const { currentPage, navigate, isSidebarCollapsed } = useUiStore()
+  const { currentPage, navigate, isSidebarCollapsed, language } = useUiStore()
   const { balance } = usePointsStore()
+  const t = translations[language]
 
   const navItems: { page: AppPages; label: string; icon: string }[] = [
-    { page: 'dashboard', label: 'Dashboard', icon: '📊' },
-    { page: 'tasks', label: 'Tasks Vault', icon: '✅' },
-    { page: 'apps', label: 'Monitored Apps', icon: '🛡️' },
-    { page: 'history', label: 'Ledger History', icon: '📜' },
-    { page: 'settings', label: 'Settings', icon: '⚙️' }
+    { page: 'dashboard', label: t.dashboard, icon: '📊' },
+    { page: 'tasks', label: t.tasks, icon: '✅' },
+    { page: 'apps', label: t.apps, icon: '🛡️' },
+    { page: 'history', label: t.history, icon: '📜' },
+    { page: 'settings', label: t.settings, icon: '⚙️' }
   ]
 
   return (
@@ -84,16 +86,16 @@ export const Sidebar: React.FC = () => {
         gap: 'var(--space-1)',
         borderColor: 'var(--color-border-accent)'
       }}>
-        <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-          {isSidebarCollapsed ? 'PTS' : 'REMAINING TIME'}
+        <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textAlign: 'center', width: '100%' }}>
+          {isSidebarCollapsed ? (language === 'en' ? 'PTS' : 'ĐIỂM') : t.remainingTime}
         </span>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-1)' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-1)', justifyContent: 'center', width: '100%' }}>
           <span style={{
             fontSize: isSidebarCollapsed ? 'var(--font-size-lg)' : 'var(--font-size-3xl)',
             fontWeight: 800,
             color: 'var(--color-accent-success)'
           }}>{balance}</span>
-          {!isSidebarCollapsed && <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>pts</span>}
+          {!isSidebarCollapsed && <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>{t.points}</span>}
         </div>
       </div>
     </div>

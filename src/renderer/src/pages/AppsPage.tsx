@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { useAppStore } from '../stores/appStore'
+import { useUiStore } from '../stores/uiStore'
+import { translations } from '../utils/translations'
 
 export const AppsPage: React.FC = () => {
   const { apps, fetchApps, addApp, removeApp, updateApp } = useAppStore()
+  const { language } = useUiStore()
+  const t = translations[language]
+
   const [name, setName] = useState('')
   const [procName, setProcName] = useState('')
   const [cost, setCost] = useState(1)
@@ -23,10 +28,10 @@ export const AppsPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }} className="animate-fade">
       {/* Add App Form */}
       <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-        <input type="text" className="input-field" style={{ flex: 1 }} placeholder="App Name (e.g. Chrome)" value={name} onChange={e => setName(e.target.value)} />
-        <input type="text" className="input-field" style={{ flex: 1 }} placeholder="Process Name (e.g. chrome.exe)" value={procName} onChange={e => setProcName(e.target.value)} />
+        <input type="text" className="input-field" style={{ flex: 1 }} placeholder={t.appNamePlaceholder} value={name} onChange={e => setName(e.target.value)} />
+        <input type="text" className="input-field" style={{ flex: 1 }} placeholder={t.processNamePlaceholder} value={procName} onChange={e => setProcName(e.target.value)} />
         <input type="number" className="input-field" style={{ width: '80px' }} min={1} value={cost} onChange={e => setCost(parseInt(e.target.value))} />
-        <button type="submit" className="btn btn-primary">Track App</button>
+        <button type="submit" className="btn btn-primary">{t.trackApp}</button>
       </form>
 
       {/* Monitored App Grid */}
@@ -42,8 +47,8 @@ export const AppsPage: React.FC = () => {
             </div>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-sm)' }}>
-              <span>Deduction Rate:</span>
-              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger)' }}>{app.pointsPerMinute} pt/min</span>
+              <span>{t.deductionRate}</span>
+              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger)' }}>{app.pointsPerMinute} {t.ptsPerMin}</span>
             </div>
 
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
@@ -52,7 +57,7 @@ export const AppsPage: React.FC = () => {
                 className="btn btn-ghost"
                 style={{ flex: 1 }}
               >
-                {app.isTracked === 1 ? 'Pause Tracking' : 'Resume Tracking'}
+                {app.isTracked === 1 ? t.pauseTracking : t.resumeTracking}
               </button>
             </div>
           </div>
