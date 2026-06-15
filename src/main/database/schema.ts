@@ -15,7 +15,10 @@ export const tasks = sqliteTable('tasks', {
   status: text('status').default('pending'), // 'pending', 'in_progress', 'completed'
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   completedAt: text('completed_at'),
-  dueDate: text('due_date')
+  dueDate: text('due_date'),
+  evidenceType: text('evidence_type'),
+  evidencePath: text('evidence_path'),
+  evidenceNotes: text('evidence_notes')
 })
 
 // Time Points Ledger Table

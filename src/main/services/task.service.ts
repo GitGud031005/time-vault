@@ -1,13 +1,13 @@
 import { getDatabase } from '../database/connection'
 import { tasks } from '../database/schema'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, sql } from 'drizzle-orm'
 import { PointsService } from './points.service'
 
 const difficultyRewards = {
-  easy: 5,
-  medium: 10,
-  hard: 20,
-  epic: 50
+  easy: 15,
+  medium: 30,
+  hard: 60,
+  epic: 120
 }
 
 export class TaskService {
@@ -53,7 +53,7 @@ export class TaskService {
       category: data.category || 'general',
       difficulty,
       pointsReward,
-      isPermanent: data.isPermanent ? 1 : 0,
+      isPermanent: 1, // All committed tasks are permanent by default
       recurrence: data.recurrence || null,
       status: 'pending',
       dueDate: data.dueDate || null
@@ -67,16 +67,45 @@ export class TaskService {
     return this.db.update(tasks).set(data).where(eq(tasks.id, id)).returning().get()
   }
 
-  completeTask(id: string) {
+  completeTask(id: string, evidence?: { type: string; path?: string; notes?: string }) {
     const task = this.db.select().from(tasks).where(eq(tasks.id, id)).get()
-    if (!task || task.status === 'completed') {
-      throw new Error('Task not found or already completed')
+    if (!task || task.status === 'completed' || task.status === 'failed') {
+      throw new Error('Task not found or already completed/failed')
+    }
+
+    let finalPath = evidence?.path || null
+
+    if (evidence && evidence.type === 'file' && evidence.path) {
+      try {
+        const fs = require('fs')
+        const pathLib = require('path')
+        const { app } = require('electron')
+
+        const evidenceDir = pathLib.join(app.getPath('userData'), 'evidence')
+        if (!fs.existsSync(evidenceDir)) {
+          fs.mkdirSync(evidenceDir, { recursive: true })
+        }
+
+        const fileName = `${task.id}-${pathLib.basename(evidence.path)}`
+        const destPath = pathLib.join(evidenceDir, fileName)
+        fs.copyFileSync(evidence.path, destPath)
+        
+        finalPath = destPath
+      } catch (err) {
+        console.error('Failed to copy evidence file:', err)
+      }
     }
 
     const completedTime = new Date().toISOString()
     const updated = this.db
       .update(tasks)
-      .set({ status: 'completed', completedAt: completedTime })
+      .set({ 
+        status: 'completed', 
+        completedAt: completedTime,
+        evidenceType: evidence?.type || null,
+        evidencePath: finalPath,
+        evidenceNotes: evidence?.notes || null
+      })
       .where(eq(tasks.id, id))
       .returning()
       .get()
@@ -101,11 +130,11 @@ export class TaskService {
   }
 
   resetRecurringTasks() {
-    // Fetch completed recurring tasks to reset
+    // Fetch completed or failed recurring tasks to reset
     const recurring = this.db
       .select()
       .from(tasks)
-      .where(and(eq(tasks.isPermanent, 1), eq(tasks.status, 'completed')))
+      .where(and(eq(tasks.isPermanent, 1), sql`status IN ('completed', 'failed')`))
       .all()
 
     let resetCount = 0
@@ -122,5 +151,32 @@ export class TaskService {
       }
     }
     return resetCount
+  }
+
+  checkDeadlines(): number {
+    const now = new Date().toISOString()
+    const expiredTasks = this.db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.status, 'pending'),
+          sql`due_date IS NOT NULL AND due_date < ${now}`
+        )
+      )
+      .all()
+
+    for (const t of expiredTasks) {
+      this.db
+        .update(tasks)
+        .set({ status: 'failed' })
+        .where(eq(tasks.id, t.id))
+        .run()
+
+      const penalty = t.pointsReward * 2
+      this.pointsService.spendPoints(penalty, 'task_failed', t.id, true)
+    }
+
+    return expiredTasks.length
   }
 }

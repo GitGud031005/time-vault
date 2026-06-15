@@ -103,7 +103,7 @@ app.whenReady().then(async () => {
   const taskService = new TaskService(pointsService)
   const blockerService = new BlockerService()
   const usageService = new UsageService()
-  monitorService = new MonitorService(pointsService, blockerService, usageService)
+  monitorService = new MonitorService(pointsService, blockerService, usageService, taskService)
 
   // Register Handler Bridges
   registerTaskHandlers(taskService)
@@ -123,6 +123,14 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('window:close', () => {
     mainWindow?.close()
+  })
+
+  // Shell operations for evidence files and external links
+  ipcMain.handle('shell:openPath', (_e, path) => {
+    return shell.openPath(path)
+  })
+  ipcMain.handle('shell:openExternal', (_e, url) => {
+    return shell.openExternal(url).then(() => true).catch(() => false)
   })
 
   createWindow()

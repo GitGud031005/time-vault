@@ -10,7 +10,7 @@ export class PointsService {
       .select({ total: sql<number>`SUM(amount)` })
       .from(timePointsLedger)
       .get()
-    return result?.total || 0
+    return Math.max(0, result?.total || 0)
   }
 
   earnPoints(amount: number, reason: string, referenceId?: string): void {
@@ -22,10 +22,10 @@ export class PointsService {
     }).run()
   }
 
-  spendPoints(amount: number, reason: string, referenceId?: string): boolean {
+  spendPoints(amount: number, reason: string, referenceId?: string, force = false): boolean {
     if (amount <= 0) return false
     const current = this.getBalance()
-    if (current < amount) return false
+    if (!force && current < amount) return false
 
     this.db.insert(timePointsLedger).values({
       amount: -amount,

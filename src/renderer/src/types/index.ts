@@ -7,10 +7,13 @@ export interface Task {
   pointsReward: number
   isPermanent: number // 1 or 0
   recurrence: 'daily' | 'weekly' | 'monthly' | null
-  status: 'pending' | 'in_progress' | 'completed' | 'archived'
+  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'archived'
   createdAt: string
   completedAt: string | null
   dueDate: string | null
+  evidenceType: 'file' | 'link' | 'text' | null
+  evidencePath: string | null
+  evidenceNotes: string | null
 }
 
 export interface MonitoredApp {
@@ -34,7 +37,7 @@ declare global {
         getAll: (filters?: { status?: string; category?: string }) => Promise<Task[]>
         create: (data: any) => Promise<Task>
         update: (id: string, data: any) => Promise<Task>
-        complete: (id: string) => Promise<{ task: Task; pointsEarned: number }>
+        complete: (id: string, evidence?: { type: string; path?: string; notes?: string }) => Promise<{ task: Task; pointsEarned: number }>
         delete: (id: string) => Promise<boolean>
       }
       points: {
@@ -61,6 +64,10 @@ declare global {
         minimize: () => Promise<void>
         maximize: () => Promise<void>
         close: () => Promise<void>
+      }
+      shell: {
+        openPath: (path: string) => Promise<boolean>
+        openExternal: (url: string) => Promise<boolean>
       }
       on: (channel: string, callback: (...args: any[]) => void) => void
       removeListener: (channel: string) => void

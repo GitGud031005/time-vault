@@ -7,7 +7,7 @@ interface TaskState {
   fetchTasks: (filters?: { status?: string; category?: string }) => Promise<void>
   createTask: (title: string, data: Partial<Task>) => Promise<void>
   updateTask: (id: string, data: Partial<Task>) => Promise<void>
-  completeTask: (id: string) => Promise<number> // Returns points earned
+  completeTask: (id: string, evidence?: { type: string; path?: string; notes?: string }) => Promise<number> // Returns points earned
   deleteTask: (id: string) => Promise<void>
 }
 
@@ -39,8 +39,8 @@ export const useTaskStore = create<TaskState>((set) => ({
     }))
   },
 
-  completeTask: async (id) => {
-    const { task, pointsEarned } = await window.api.tasks.complete(id)
+  completeTask: async (id, evidence) => {
+    const { task, pointsEarned } = await window.api.tasks.complete(id, evidence)
     set((state) => ({
       tasks: state.tasks.map((t) => (t.id === id ? task : t))
     }))

@@ -16,17 +16,32 @@ Time Vault consists of three core functional layers:
 ## 2. Core Functional Features & Business Rules
 
 ### 2.1. Task Management (Focus Queue)
-*   **Task Properties**: Every task has a title, description, category (Work, Study, Health, Personal, General), difficulty (Easy, Medium, Hard, Epic), points reward value, is_permanent toggle, recurrence setting (Daily, Weekly, Monthly), status (Pending, In Progress, Completed, Archived), and creation/completion timestamps.
-*   **Point Reward Mapping**: Points awarded on completion are strictly bound to difficulty:
-    *   `easy` = 5 points
-    *   `medium` = 10 points
-    *   `hard` = 20 points
-    *   `epic` = 50 points
+*   **Task Properties**: Every task has a title, description, category (Work, Study, Health, Personal, General), difficulty (Easy, Medium, Hard, Epic), points reward value, is_permanent toggle (all committed tasks are permanent by default, i.e., `isPermanent = 1`), recurrence setting (Daily, Weekly, Monthly), status (Pending, In Progress, Completed, Failed, Archived), a deadline value (which can be a specific ISO date/time or mapped interval like end of today, end of this week, end of this month, end of this year), creation/completion/failure timestamps, and **Work Evidence** metadata:
+    *   `evidenceType`: Mapped selection (`'file' | 'link' | 'text' | null`).
+    *   `evidencePath`: Location string (local file path or URL link).
+    *   `evidenceNotes`: Short descriptive notes describing the completed work.
+*   **Point Reward Mapping**: Points awarded on completion are mapped to focus time values:
+    *   `easy` = 15 points (representing 15 minutes of entertainment credit)
+    *   `medium` = 30 points (representing 30 minutes of entertainment credit)
+    *   `hard` = 60 points (representing 1 hour of entertainment credit)
+    *   `epic` = 120 points (representing 2 hours of entertainment credit)
+*   **Work Evidence Verification Flow**:
+    *   To transition a task from `pending` to `completed`, the user must provide evidence.
+    *   If the evidence type is `'file'`, the Main process intercepts the local source file, duplicates/copies it into the application's local user data directory under `/evidence/` to ensure offline availability, and records the new destination path.
+    *   If the type is `'link'` or `'text'`, the URL or description text is stored directly.
+*   **Deadline Enforcement & Failure Penalties**:
+    *   If a task is not completed by its configured deadline, the system automatically transitions its status to `failed`.
+    *   Failing a task triggers a **penalty** on the Time Vault. The penalty amount debited from the ledger is **double the gain amount** of the task:
+        *   `easy` failure = -30 points
+        *   `medium` failure = -60 points
+        *   `hard` failure = -120 points
+        *   `epic` failure = -240 points
+    *   Since balance cannot drop below 0, the balance will be capped at 0, but the full negative value is logged in the ledger.
 *   **Task Status Lifecycle**:
-    *   `pending` ──(Complete Action)──► `completed` (Triggers points ledger deposit)
-    *   `pending` or `in_progress` ──(Delete Action on non-permanent task)──► Deleted from DB
-    *   `pending` or `in_progress` ──(Delete Action on permanent task)──► status changes to `archived` (Preserved for historical reference)
-*   **Recurring Reset Rule**: Permanent tasks with a `daily` recurrence automatically reset from `completed` back to `pending` (and clear their `completed_at` timestamps) when a new calendar day begins.
+    *   `pending` ──(Complete Action with Evidence)──► `completed` (Triggers points ledger deposit & copies evidence file)
+    *   `pending` ──(Deadline Passes)──► `failed` (Triggers double points ledger deduction)
+    *   `pending` or `in_progress` ──(Archive/Delete Action)──► status changes to `archived` (Requires confirmation popup, direct deletions are restricted as all committed tasks are permanent)
+*   **Recurring Reset Rule**: Permanent tasks with a `daily` recurrence automatically reset from `completed` or `failed` back to `pending` (and clear their `completed_at` timestamps) when a new calendar day begins.
 
 ### 2.2. Time Points Accounting Ledger
 *   **Transactions Log**: Points are tracked via an immutable transactional ledger (`time_points_ledger`). Points cannot be modified directly; they are modified by inserting ledger rows (positive for credit, negative for debit).
@@ -68,22 +83,28 @@ Time Vault consists of three core functional layers:
 
 ### Flow A: Task Completion & Points Deposit
 ```
-[User clicks Complete Task]
+[User triggers task complete & provides evidence metadata]
        │
        ▼
-[IPC Invoke: tasks:complete(taskId)]
+[IPC Invoke: tasks:complete(taskId, { type, path, notes })]
        │
        ▼
 [TaskService (Main)]
        │
        ├──► Updates tasks table: status = 'completed', completedAt = current_time
        │
-       ├──► Reads points reward (e.g. 10 points)
+       ├──► Mapped evidence properties saved (evidenceType, evidencePath, evidenceNotes)
+       │
+       ├──► [evidenceType === 'file']:
+       │          ├──► Copies source file to appData/evidence/[filename]
+       │          └──► Overwrites evidencePath with the new localized file location
+       │
+       ├──► Reads points reward (e.g. 30 points)
        │
        ▼
 [PointsService (Main)]
        │
-       ├──► Inserts Ledger Row: amount = +10, reason = 'task_completed', referenceId = taskId
+       ├──► Inserts Ledger Row: amount = +30, reason = 'task_completed', referenceId = taskId
        │
        ├──► Calculates new total balance
        │
@@ -143,6 +164,32 @@ Time Vault consists of three core functional layers:
 [Zustand Store Updates] ──► Instantly updates state & applies language/theme changes
 ```
 
+### Flow D: Task Deadline & Failure Check (Background monitor loop tick)
+```
+[MonitorService Tick]
+       │
+       ▼
+[Query Pending Tasks with Deadlines]
+       │
+       ▼
+[Compare Task.dueDate with Current Time]
+       │
+       ▼
+[Current Time > Task.dueDate] ──► Task has expired!
+       │
+       ├──► Updates tasks table: status = 'failed', completedAt = null
+       │
+       ▼
+[PointsService (Main)]
+       │
+       ├──► Inserts Ledger Row: amount = -(task.pointsReward * 2), reason = 'task_failed', referenceId = taskId
+       │
+       ├──► Calculates new balance (caps display balance at 0)
+       │
+       ▼
+[Pushes 'points:updated' Event to Renderer] ──► UI updates balance & shows failed status
+```
+
 ---
 
 ## 4. Preload IPC API Specification
@@ -159,8 +206,8 @@ The communication bridge between the Renderer and Main process exposes the follo
 *   `update(id, data)`: Modifies an existing task.
     *   *Args*: `id: string, data: Partial<Task>`
     *   *Returns*: `Promise<Task>`
-*   `complete(id)`: Marks task completed and invokes points deposit.
-    *   *Args*: `id: string`
+*   `complete(id, evidence)`: Marks task completed, saves evidence data (copying files to appData local storage if file type is selected), and triggers point deposit.
+    *   *Args*: `id: string, evidence?: { type: 'file' | 'link' | 'text'; path?: string; notes?: string }`
     *   *Returns*: `Promise<{ task: Task; pointsEarned: number }>`
 *   `delete(id)`: Removes task or archives if permanent.
     *   *Args*: `id: string`

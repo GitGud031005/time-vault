@@ -5,6 +5,7 @@ import { getRunningProcesses } from '../utils/processes'
 import { PointsService } from './points.service'
 import { BlockerService } from './blocker.service'
 import { UsageService } from './usage.service'
+import { TaskService } from './task.service'
 import { WebContents } from 'electron'
 
 interface ActiveSession {
@@ -23,6 +24,8 @@ export class MonitorService {
   private blockerService: BlockerService
   private usageService: UsageService
   
+  private taskService: TaskService
+  
   private timer: NodeJS.Timeout | null = null
   private activeSessions = new Map<string, ActiveSession>()
   private rendererWebContents: WebContents | null = null
@@ -30,11 +33,13 @@ export class MonitorService {
   constructor(
     pointsService: PointsService,
     blockerService: BlockerService,
-    usageService: UsageService
+    usageService: UsageService,
+    taskService: TaskService
   ) {
     this.pointsService = pointsService
     this.blockerService = blockerService
     this.usageService = usageService
+    this.taskService = taskService
   }
 
   setWebContents(webContents: WebContents) {
@@ -65,6 +70,12 @@ export class MonitorService {
   }
 
   private async tick() {
+    // 0. Check task deadlines and deduct penalties
+    const expiredCount = this.taskService.checkDeadlines()
+    if (expiredCount > 0) {
+      this.notifyRenderer('points:updated', this.pointsService.getBalance())
+    }
+
     // 1. Fetch running system processes
     const running = await getRunningProcesses()
     const runningNames = new Set(running.map(p => p.name))

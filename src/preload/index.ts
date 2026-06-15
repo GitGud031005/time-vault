@@ -7,7 +7,7 @@ const api = {
       ipcRenderer.invoke('tasks:getAll', filters),
     create: (data: any) => ipcRenderer.invoke('tasks:create', data),
     update: (id: string, data: any) => ipcRenderer.invoke('tasks:update', id, data),
-    complete: (id: string) => ipcRenderer.invoke('tasks:complete', id),
+    complete: (id: string, evidence?: any) => ipcRenderer.invoke('tasks:complete', id, evidence),
     delete: (id: string) => ipcRenderer.invoke('tasks:delete', id)
   },
 
@@ -45,6 +45,12 @@ const api = {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close')
+  },
+
+  // Shell actions
+  shell: {
+    openPath: (path: string) => ipcRenderer.invoke('shell:openPath', path),
+    openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url)
   },
 
   // Real-time Event Subscriptions

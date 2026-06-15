@@ -37,8 +37,22 @@ function initializeTables(sqlite: Database.Database) {
       status TEXT DEFAULT 'pending',
       created_at TEXT DEFAULT (datetime('now')),
       completed_at TEXT,
-      due_date TEXT
+      due_date TEXT,
+      evidence_type TEXT,
+      evidence_path TEXT,
+      evidence_notes TEXT
     );
+
+    -- Ensure schema updates for existing tables
+    -- SQLite ALTER TABLE does not throw error if we catch it, safely adding columns
+    -- These are wrapped by javascript catch in the actual code if needed, but sqlite exec can be split
+  `)
+
+  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_type TEXT;`) } catch (e) {}
+  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_path TEXT;`) } catch (e) {}
+  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_notes TEXT;`) } catch (e) {}
+
+  sqlite.exec(`
 
     CREATE TABLE IF NOT EXISTS time_points_ledger (
       id TEXT PRIMARY KEY,
