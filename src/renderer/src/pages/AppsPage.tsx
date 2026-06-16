@@ -1,19 +1,27 @@
 import React, { useEffect, useState } from 'react'
 import { useAppStore } from '../stores/appStore'
 import { useUiStore } from '../stores/uiStore'
+import { usePointsStore } from '../stores/pointsStore'
 import { translations } from '../utils/translations'
 
 export const AppsPage: React.FC = () => {
-  const { apps, fetchApps, addApp, removeApp, updateApp } = useAppStore()
+  const { apps, fetchApps, addApp, removeApp } = useAppStore()
   const { language } = useUiStore()
+  const { balance, fetchBalance } = usePointsStore()
   const t = translations[language]
 
   const [installedApps, setInstalledApps] = useState<{ name: string; processName: string; path: string; icon?: string }[]>([])
   const [isScanning, setIsScanning] = useState(false)
   const [processSearch, setProcessSearch] = useState('')
 
+  // Modal states
+  const [pendingAddApp, setPendingAddApp] = useState<{ name: string; processName: string; icon?: string } | null>(null)
+  const [pendingRemoveApp, setPendingRemoveApp] = useState<any | null>(null)
+  const [addAppCost, setAddAppCost] = useState<number>(1)
+
   useEffect(() => {
     fetchApps()
+    fetchBalance()
 
     if (window.api.on) {
       window.api.on('apps:installedUpdated', (freshList: any[]) => {
@@ -43,6 +51,29 @@ export const AppsPage: React.FC = () => {
     }
   }
 
+  const handleConfirmAddApp = async () => {
+    if (!pendingAddApp) return
+    try {
+      await addApp(pendingAddApp.name, pendingAddApp.processName, { pointsPerMinute: addAppCost, iconPath: pendingAddApp.icon })
+      setPendingAddApp(null)
+      fetchBalance()
+    } catch (err) {
+      console.error('Failed to add app:', err)
+    }
+  }
+
+  const handleConfirmRemoveApp = async () => {
+    if (!pendingRemoveApp) return
+    try {
+      await removeApp(pendingRemoveApp.id)
+      setPendingRemoveApp(null)
+      fetchBalance()
+    } catch (err) {
+      console.error('Failed to remove app:', err)
+      alert(err instanceof Error ? err.message : String(err))
+    }
+  }
+
   // Filter and de-duplicate installed apps
   const excluded = [
     'system', 'idle', 'svchost', 'explorer', 'lsass', 'csrss', 'wininit', 'services', 
@@ -54,7 +85,6 @@ export const AppsPage: React.FC = () => {
 
   const monitoredNames = new Set(apps.map(a => a.processName.toLowerCase()))
 
-  // Group by processName (standardized lowercase) to avoid duplicate shortcuts
   const uniqueAppsMap = new Map<string, { name: string; processName: string; path: string; icon?: string }>()
   for (const appItem of installedApps) {
     const procNameLower = appItem.processName.toLowerCase()
@@ -66,7 +96,6 @@ export const AppsPage: React.FC = () => {
       baseName.trim().length > 0 &&
       !baseName.includes('uninstall')
     ) {
-      // Keep the item, if already added, prefer the shorter name or first found
       if (!uniqueAppsMap.has(procNameLower)) {
         uniqueAppsMap.set(procNameLower, appItem)
       }
@@ -138,7 +167,10 @@ export const AppsPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => addApp(appItem.name, appItem.processName, { pointsPerMinute: 1, iconPath: appItem.icon })}
+                  onClick={() => {
+                    setAddAppCost(1)
+                    setPendingAddApp({ name: appItem.name, processName: appItem.processName, icon: appItem.icon })
+                  }}
                   className="btn btn-ghost"
                   style={{
                     width: '100%',
@@ -186,24 +218,195 @@ export const AppsPage: React.FC = () => {
                       <code style={{ fontSize: '10px', color: 'var(--color-text-muted)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{app.processName}</code>
                     </div>
                   </div>
-                  <button onClick={() => removeApp(app.id)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'var(--color-text-muted)', padding: 'var(--space-1)' }}>✕</button>
+                  <button onClick={() => setPendingRemoveApp(app)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'var(--color-text-muted)', padding: 'var(--space-1)' }}>✕</button>
                 </div>
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--font-size-xs)', borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-2)', marginTop: '2px' }}>
-                  <span style={{ color: 'var(--color-text-muted)' }}>{app.pointsPerMinute} {t.ptsPerMin}</span>
-                  <button
-                    onClick={() => updateApp(app.id, { isTracked: app.isTracked === 1 ? 0 : 1 })}
-                    className="btn btn-ghost"
-                    style={{ padding: '2px 8px', fontSize: '10px' }}
-                  >
-                    {app.isTracked === 1 ? t.pauseTracking : t.resumeTracking}
-                  </button>
+                  <span style={{ color: 'var(--color-text-muted)' }}>
+                    {language === 'en' ? 'Cost:' : 'Phí:'} <strong style={{ color: 'var(--color-text-primary)' }}>{app.pointsPerMinute}</strong> {t.ptsPerMin}
+                  </span>
                 </div>
               </div>
             ))
           )}
         </div>
       </div>
+
+      {/* Warning/Confirmation Modals */}
+      {(pendingAddApp || pendingRemoveApp) && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.7)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          {/* Add App Modal */}
+          {pendingAddApp && (
+            <div className="glass-panel" style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '450px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)',
+              animation: 'scaleIn var(--transition-fast)'
+            }}>
+              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, color: 'var(--color-accent-warning-light)' }}>
+                ⚠️ {language === 'en' ? 'Confirm App Monitoring' : 'Xác Nhận Theo Dõi Ứng Dụng'}
+              </h3>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+                <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>
+                  {language === 'en' ? 'Set Cost per Minute:' : 'Cấu hình phí mỗi phút:'}
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <input
+                    type="number"
+                    min={1}
+                    value={addAppCost}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 1
+                      setAddAppCost(val < 1 ? 1 : val)
+                    }}
+                    className="input-field"
+                    style={{
+                      width: '85px',
+                      padding: 'var(--space-2)',
+                      textAlign: 'center'
+                    }}
+                  />
+                  <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+                    {t.ptsPerMin}
+                  </span>
+                </div>
+              </div>
+
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', lineHeight: '1.5', marginTop: 'var(--space-1)' }}>
+                {language === 'en'
+                  ? `Monitoring "${pendingAddApp.name}" will consume points while it runs. Please be warned that removing this app in the future will require a removal tax equal to 100x its configured cost per minute: ${addAppCost * 100} points.`
+                  : `Việc giám sát "${pendingAddApp.name}" sẽ tiêu tốn điểm khi ứng dụng này chạy. Lưu ý rằng việc gỡ bỏ ứng dụng này sau này sẽ yêu cầu thuế gỡ bỏ bằng 100 lần phí mỗi phút cấu hình: ${addAppCost * 100} điểm.`}
+              </p>
+              
+              <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+                <button 
+                  onClick={() => setPendingAddApp(null)} 
+                  className="btn btn-ghost"
+                >
+                  {language === 'en' ? 'Cancel' : 'Hủy bỏ'}
+                </button>
+                <button 
+                  onClick={handleConfirmAddApp} 
+                  className="btn btn-primary"
+                  style={{ background: 'var(--gradient-primary)', boxShadow: 'var(--shadow-glow-primary)' }}
+                >
+                  {language === 'en' ? 'Proceed' : 'Tiếp tục'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Remove App Modal */}
+          {pendingRemoveApp && (() => {
+            const tax = (pendingRemoveApp.pointsPerMinute || 1) * 100
+            const hasEnough = balance >= tax
+            const remaining = balance - tax
+            
+            return (
+              <div className="glass-panel" style={{
+                padding: 'var(--space-6)',
+                borderRadius: 'var(--radius-lg)',
+                maxWidth: '450px',
+                width: '90%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-4)',
+                boxShadow: 'var(--shadow-lg)',
+                borderColor: 'var(--color-border-accent)',
+                background: 'var(--color-bg-secondary)',
+                animation: 'scaleIn var(--transition-fast)'
+              }}>
+                <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, color: 'var(--color-accent-danger-light)' }}>
+                  💸 {language === 'en' ? 'Remove Monitored App' : 'Gỡ Bỏ Ứng Dụng Giám Sát'}
+                </h3>
+                
+                <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+                  {language === 'en'
+                    ? `Removing "${pendingRemoveApp.name}" from the monitored list requires paying a removal tax of 100x its cost per minute.`
+                    : `Gỡ bỏ "${pendingRemoveApp.name}" khỏi danh sách giám sát yêu cầu thanh toán thuế gỡ bỏ bằng 100 lần phí mỗi phút.`}
+                </p>
+
+                <div style={{
+                  padding: 'var(--space-4)',
+                  background: 'var(--color-bg-tertiary)',
+                  borderRadius: 'var(--radius-md)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-2)',
+                  fontSize: 'var(--font-size-sm)'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>{language === 'en' ? 'Configured Cost:' : 'Phí đã cấu hình:'}</span>
+                    <span style={{ fontWeight: 600 }}>{pendingRemoveApp.pointsPerMinute} {t.ptsPerMin}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--color-border)', paddingBottom: 'var(--space-2)' }}>
+                    <span style={{ color: 'var(--color-accent-danger-light)', fontWeight: 500 }}>
+                      {language === 'en' ? 'Removal Tax (x100):' : 'Thuế gỡ bỏ (x100):'}
+                    </span>
+                    <span style={{ color: 'var(--color-accent-danger-light)', fontWeight: 700 }}>-{tax} {t.points}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 'var(--space-1)' }}>
+                    <span>{language === 'en' ? 'Your Balance:' : 'Số dư của bạn:'}</span>
+                    <span style={{ fontWeight: 600 }}>{balance} {t.points}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: hasEnough ? 'var(--color-accent-success)' : 'var(--color-accent-danger)' }}>
+                    <span>{language === 'en' ? 'Remaining Balance:' : 'Số dư còn lại:'}</span>
+                    <span style={{ fontWeight: 700 }}>{remaining} {t.points}</span>
+                  </div>
+                </div>
+
+                {!hasEnough && (
+                  <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-accent-danger)', fontWeight: 500 }}>
+                    ❌ {language === 'en'
+                      ? `Insufficient points. You need at least ${tax} points. Complete tasks or borrow points to proceed.`
+                      : `Không đủ điểm. Bạn cần ít nhất ${tax} điểm. Hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục.`}
+                  </p>
+                )}
+
+                <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+                  <button 
+                    onClick={() => setPendingRemoveApp(null)} 
+                    className="btn btn-ghost"
+                  >
+                    {language === 'en' ? 'Cancel' : 'Hủy bỏ'}
+                  </button>
+                  <button 
+                    onClick={handleConfirmRemoveApp} 
+                    disabled={!hasEnough}
+                    className="btn btn-danger"
+                    style={{
+                      opacity: hasEnough ? 1 : 0.5,
+                      cursor: hasEnough ? 'pointer' : 'not-allowed'
+                    }}
+                  >
+                    {language === 'en' ? 'Confirm & Pay Tax' : 'Xác nhận & Trả thuế'}
+                  </button>
+                </div>
+              </div>
+            )
+          })()}
+        </div>
+      )}
     </div>
   )
 }

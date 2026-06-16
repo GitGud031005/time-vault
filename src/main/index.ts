@@ -111,7 +111,7 @@ app.whenReady().then(async () => {
   // Register Handler Bridges
   registerTaskHandlers(taskService)
   registerPointsHandlers(pointsService)
-  registerAppHandlers()
+  registerAppHandlers(pointsService)
   registerUsageHandlers(usageService)
   registerSettingsHandlers()
   registerLoanHandlers(loanService)

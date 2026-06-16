@@ -1,12 +1,36 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useUiStore, AppPages } from '../../stores/uiStore'
 import { usePointsStore } from '../../stores/pointsStore'
 import { translations } from '../../utils/translations'
+import { Loan } from '../../types'
 
 export const Sidebar: React.FC = () => {
   const { currentPage, navigate, isSidebarCollapsed, language } = useUiStore()
   const { balance } = usePointsStore()
   const t = translations[language]
+
+  const [activeLoans, setActiveLoans] = useState<Loan[]>([])
+
+  const fetchActiveLoans = async () => {
+    try {
+      const data = await window.api.loans.getActive()
+      setActiveLoans(data || [])
+    } catch (err) {
+      console.error('Failed to fetch active loans in sidebar:', err)
+    }
+  }
+
+  useEffect(() => {
+    fetchActiveLoans()
+    if (window.api.on) {
+      window.api.on('loans:updated', fetchActiveLoans)
+    }
+    return () => {
+      if (window.api.removeListener) {
+        window.api.removeListener('loans:updated')
+      }
+    }
+  }, [])
 
   const navItems: { page: AppPages; label: string; icon: string }[] = [
     { page: 'dashboard', label: t.dashboard, icon: '📊' },
@@ -97,6 +121,43 @@ export const Sidebar: React.FC = () => {
           }}>{balance}</span>
           {!isSidebarCollapsed && <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>{t.points}</span>}
         </div>
+        
+        {/* Active Loan Display */}
+        {activeLoans.length > 0 && (
+          isSidebarCollapsed ? (
+            <div
+              title={language === 'en' ? `Active Loan: ${activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} pts (10%/day)` : `Khoản vay hoạt động: ${activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} điểm (10%/ngày)`}
+              style={{
+                marginTop: 'var(--space-2)',
+                fontSize: 'var(--font-size-xs)',
+                color: 'var(--color-accent-danger-light)',
+                fontWeight: 'bold',
+                textAlign: 'center',
+                width: '100%'
+              }}
+            >
+              🚨 {activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)}
+            </div>
+          ) : (
+            <div style={{
+              width: '100%',
+              marginTop: 'var(--space-2)',
+              paddingTop: 'var(--space-2)',
+              borderTop: '1px solid var(--color-border)',
+              fontSize: 'var(--font-size-xs)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px'
+            }}>
+              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger-light)' }}>
+                ⚠️ {language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
+              </span>
+              <span style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>
+                {activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} {t.points} (10%/day)
+              </span>
+            </div>
+          )
+        )}
       </div>
     </div>
   )

@@ -3,10 +3,11 @@ import { getDatabase } from '../database/connection'
 import { monitoredApps, installedAppsCache } from '../database/schema'
 import { eq } from 'drizzle-orm'
 import { getRunningProcesses, getInstalledApps } from '../utils/processes'
+import { PointsService } from '../services/points.service'
 
 let isScanning = false
 
-export function registerAppHandlers() {
+export function registerAppHandlers(pointsService: PointsService) {
   const db = getDatabase()
 
   ipcMain.handle('apps:getAll', () => {
@@ -14,21 +15,38 @@ export function registerAppHandlers() {
   })
 
   ipcMain.handle('apps:add', (_e, data) => {
+    const cost = Math.max(1, Math.round(data.pointsPerMinute || 1))
     return db.insert(monitoredApps).values({
       name: data.name,
       processName: data.processName.toLowerCase(),
       category: data.category || 'entertainment',
-      pointsPerMinute: data.pointsPerMinute || 1,
+      pointsPerMinute: cost,
       dailyThreshold: data.dailyThreshold || 60,
       iconPath: data.iconPath
     }).returning().get()
   })
 
   ipcMain.handle('apps:update', (_e, id, data) => {
+    if (data.pointsPerMinute !== undefined) {
+      data.pointsPerMinute = Math.max(1, Math.round(data.pointsPerMinute))
+    }
     return db.update(monitoredApps).set(data).where(eq(monitoredApps.id, id)).returning().get()
   })
 
   ipcMain.handle('apps:remove', (_e, id) => {
+    const appInfo = db.select().from(monitoredApps).where(eq(monitoredApps.id, id)).get()
+    if (!appInfo) {
+      throw new Error('App not found')
+    }
+    
+    const cost = appInfo.pointsPerMinute || 1
+    const tax = cost * 100
+    
+    const success = pointsService.spendPoints(tax, 'app_removal_tax', id, false)
+    if (!success) {
+      throw new Error(`Insufficient points. You need ${tax} points to pay the removal tax (100x app cost).`)
+    }
+    
     db.delete(monitoredApps).where(eq(monitoredApps.id, id)).run()
     return true
   })

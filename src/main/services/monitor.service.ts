@@ -122,6 +122,7 @@ export class MonitorService {
         } else {
           // Accumulate point deductions per minute
           const session = this.activeSessions.get(app.processName)!
+          session.pointsPerMinute = app.pointsPerMinute || 1
           const elapsedMs = Date.now() - session.lastPointDeduction
           
           if (elapsedMs >= 60000) {
