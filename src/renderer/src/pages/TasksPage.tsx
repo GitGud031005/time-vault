@@ -6,7 +6,7 @@ import { endOfDay, endOfWeek, endOfMonth, endOfYear } from 'date-fns'
 import { Task } from '../types'
 
 export const TasksPage: React.FC = () => {
-  const { tasks, fetchTasks, createTask, completeTask, deleteTask } = useTaskStore()
+  const { tasks, fetchTasks, createTask, completeTask } = useTaskStore()
   const { language } = useUiStore()
   const t = translations[language]
 
@@ -25,7 +25,6 @@ export const TasksPage: React.FC = () => {
 
   // Confirmation Modal States
   const [showCommitConfirm, setShowCommitConfirm] = useState(false)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null) // Stores taskId to delete
 
   // Evidence Upload States
   const [showEvidenceModal, setShowEvidenceModal] = useState(false)
@@ -118,13 +117,6 @@ export const TasksPage: React.FC = () => {
     setDeadlineType('today')
     setSpecificDate('')
     setShowCommitConfirm(false)
-  }
-
-  const handleConfirmDelete = () => {
-    if (showDeleteConfirm) {
-      deleteTask(showDeleteConfirm)
-      setShowDeleteConfirm(null)
-    }
   }
 
   const getLocalizedCategory = (cat: string) => {
@@ -427,24 +419,13 @@ export const TasksPage: React.FC = () => {
                 <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
                   +{task.pointsReward} {t.pointsVal}
                 </span>
-                <button
-                  onClick={() => setShowDeleteConfirm(task.id)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: '1.2rem'
-                  }}
-                >
-                  🗑️
-                </button>
               </div>
             </div>
           ))}
       </div>
 
       {/* Custom Modal Backdrop */}
-      {(showCommitConfirm || showDeleteConfirm || showEvidenceModal || showEvidenceDetails) && (
+      {(showCommitConfirm || showEvidenceModal || showEvidenceDetails) && (
         <div
           style={{
             position: 'fixed',
@@ -500,59 +481,6 @@ export const TasksPage: React.FC = () => {
                 </button>
                 <button type="button" onClick={handleConfirmCommit} className="btn btn-primary">
                   {t.confirmYes}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Delete Confirmation Modal */}
-          {showDeleteConfirm && (
-            <div
-              className="glass-panel"
-              style={{
-                padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
-                maxWidth: '450px',
-                width: '90%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-accent-danger)',
-                background: 'var(--color-bg-secondary)'
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: 'var(--font-size-lg)',
-                  fontWeight: 700,
-                  color: 'var(--color-accent-danger)'
-                }}
-              >
-                🚨 {language === 'en' ? 'Archive Task?' : 'Lưu trữ nhiệm vụ?'}
-              </h3>
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                {language === 'en'
-                  ? 'Since this task is permanent, it will be moved to archives and hidden from your active list. Proceed?'
-                  : 'Vì đây là nhiệm vụ vĩnh viễn, nó sẽ được chuyển vào mục lưu trữ và ẩn khỏi danh sách chính. Tiến hành?'}
-              </p>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 'var(--space-3)',
-                  justifyContent: 'flex-end',
-                  marginTop: 'var(--space-2)'
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(null)}
-                  className="btn btn-ghost"
-                >
-                  {t.confirmNo}
-                </button>
-                <button type="button" onClick={handleConfirmDelete} className="btn btn-danger">
-                  {language === 'en' ? 'Yes, Archive' : 'Lưu trữ'}
                 </button>
               </div>
             </div>

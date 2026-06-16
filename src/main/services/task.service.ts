@@ -129,10 +129,9 @@ export class TaskService {
     const task = this.db.select().from(tasks).where(eq(tasks.id, id)).get()
     if (!task) return false
 
-    // Prevent deletion of permanent tasks directly
+    // Prevent deletion/archival of permanent tasks
     if (task.isPermanent) {
-      this.db.update(tasks).set({ status: 'archived' }).where(eq(tasks.id, id)).run()
-      return true
+      throw new Error('Committed tasks cannot be deleted or archived')
     }
 
     this.db.delete(tasks).where(eq(tasks.id, id)).run()

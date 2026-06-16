@@ -37,15 +37,11 @@ vi.mock('../../database/connection', () => {
     .mockReturnValue({ id: '1', title: 'Test Task', status: 'pending', pointsReward: 10 })
   const returningMock = vi.fn().mockReturnValue({ get: getMock })
   const valuesMock = vi.fn().mockReturnValue({ returning: returningMock, run: runMock })
-  const updateMock = vi
-    .fn()
-    .mockReturnValue({
-      set: vi
-        .fn()
-        .mockReturnValue({
-          where: vi.fn().mockReturnValue({ returning: returningMock, run: runMock })
-        })
+  const updateMock = vi.fn().mockReturnValue({
+    set: vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue({ returning: returningMock, run: runMock })
     })
+  })
 
   return {
     getDatabase: () => ({

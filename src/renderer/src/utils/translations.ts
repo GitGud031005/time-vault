@@ -49,6 +49,10 @@ export const translations = {
     dodPlaceholder: 'Describe what makes this task complete (e.g. write tests, update docs)...',
     dodConfirmLabel: 'I confirm that the Definition of Done has been met:',
     specificDateRequired: 'Please select a specific date and time for the deadline.',
+    cannotRemoveTitle: 'Cannot Remove Task',
+    cannotRemoveMessage:
+      'Once a task is committed to the Vault, it is permanent and cannot be deleted or archived. You must meet the Definition of Done and complete it.',
+    btnClose: 'Close',
 
     // Work Evidence
     evidenceModalTitle: 'Submit Work Evidence',
@@ -170,6 +174,10 @@ export const translations = {
       'Mô tả những điều cần làm để hoàn thành nhiệm vụ (vd: viết tài liệu, chạy thử)...',
     dodConfirmLabel: 'Tôi xác nhận đã đáp ứng Định nghĩa Hoàn thành:',
     specificDateRequired: 'Vui lòng chọn ngày và giờ cụ thể cho hạn chót.',
+    cannotRemoveTitle: 'Không thể xóa nhiệm vụ',
+    cannotRemoveMessage:
+      'Một khi nhiệm vụ đã được khai báo vào Kho, nó là vĩnh viễn và không thể xóa hoặc lưu trữ. Bạn phải đáp ứng Định nghĩa Hoàn thành và hoàn thành nó.',
+    btnClose: 'Đóng',
 
     // Work Evidence
     evidenceModalTitle: 'Nộp Minh Chứng Hoàn Thành',
