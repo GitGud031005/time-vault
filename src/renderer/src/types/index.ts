@@ -14,6 +14,7 @@ export interface Task {
   evidenceType: 'file' | 'link' | 'text' | null
   evidencePath: string | null
   evidenceNotes: string | null
+  definitionOfDone: string | null
 }
 
 export interface MonitoredApp {

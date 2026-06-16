@@ -44,6 +44,9 @@ export const translations = {
     confirmTaskMessage: 'Every task committed to the vault is permanent and cannot be deleted. Are you sure you want to proceed?',
     confirmYes: 'Yes, Commit',
     confirmNo: 'Cancel',
+    dodLabel: 'Definition of Done (Required):',
+    dodPlaceholder: 'Describe what makes this task complete (e.g. write tests, update docs)...',
+    dodConfirmLabel: 'I confirm that the Definition of Done has been met:',
     
     // Work Evidence
     evidenceModalTitle: 'Submit Work Evidence',
@@ -151,6 +154,9 @@ export const translations = {
     confirmTaskMessage: 'Mọi nhiệm vụ khi khai báo vào kho sẽ là vĩnh viễn và không thể xóa bỏ. Bạn có chắc muốn tiếp tục?',
     confirmYes: 'Đồng ý',
     confirmNo: 'Hủy bỏ',
+    dodLabel: 'Định nghĩa Hoàn thành (Bắt buộc):',
+    dodPlaceholder: 'Mô tả những điều cần làm để hoàn thành nhiệm vụ (vd: viết tài liệu, chạy thử)...',
+    dodConfirmLabel: 'Tôi xác nhận đã đáp ứng Định nghĩa Hoàn thành:',
     
     // Work Evidence
     evidenceModalTitle: 'Nộp Minh Chứng Hoàn Thành',

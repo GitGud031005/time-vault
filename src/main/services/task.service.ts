@@ -43,6 +43,7 @@ export class TaskService {
     isPermanent?: boolean
     recurrence?: string
     dueDate?: string
+    definitionOfDone?: string
   }) {
     const difficulty = data.difficulty || 'medium'
     const pointsReward = difficultyRewards[difficulty]
@@ -56,7 +57,8 @@ export class TaskService {
       isPermanent: 1, // All committed tasks are permanent by default
       recurrence: data.recurrence || null,
       status: 'pending',
-      dueDate: data.dueDate || null
+      dueDate: data.dueDate || null,
+      definitionOfDone: data.definitionOfDone || null
     }).returning().get()
   }
 

@@ -18,7 +18,8 @@ export const tasks = sqliteTable('tasks', {
   dueDate: text('due_date'),
   evidenceType: text('evidence_type'),
   evidencePath: text('evidence_path'),
-  evidenceNotes: text('evidence_notes')
+  evidenceNotes: text('evidence_notes'),
+  definitionOfDone: text('definition_of_done')
 })
 
 // Time Points Ledger Table

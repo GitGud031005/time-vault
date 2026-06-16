@@ -151,6 +151,16 @@ export const DashboardPage: React.FC = () => {
                 }}>
                   <div>
                     <h4 style={{ fontSize: 'var(--font-size-sm)' }}>{task.title}</h4>
+                    {task.definitionOfDone && (
+                      <p style={{
+                        fontSize: 'var(--font-size-xs)',
+                        color: 'var(--color-text-muted)',
+                        margin: '2px 0',
+                        fontStyle: 'italic'
+                      }}>
+                        🎯 DoD: {task.definitionOfDone}
+                      </p>
+                    )}
                     <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                       {task.category === 'work' ? t.categoryWork : 
                        task.category === 'study' ? t.categoryStudy : 

@@ -11,6 +11,7 @@ export const TasksPage: React.FC = () => {
   const t = translations[language]
 
   const [newTitle, setNewTitle] = useState('')
+  const [definitionOfDone, setDefinitionOfDone] = useState('')
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'epic'>('medium')
   const [category, setCategory] = useState<'work' | 'study' | 'health' | 'personal' | 'general'>('work')
   
@@ -29,9 +30,12 @@ export const TasksPage: React.FC = () => {
   const [evidencePath, setEvidencePath] = useState('')
   const [evidenceNotes, setEvidenceNotes] = useState('')
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null)
+  const [dodConfirmed, setDodConfirmed] = useState(false)
   
   // Evidence Viewing State
   const [showEvidenceDetails, setShowEvidenceDetails] = useState<Task | null>(null)
+
+  const currentTaskForEvidence = tasks.find(t => t.id === evidenceTaskId)
 
   useEffect(() => {
     fetchTasks()
@@ -43,6 +47,7 @@ export const TasksPage: React.FC = () => {
     setEvidencePath('')
     setEvidenceNotes('')
     setEvidenceFile(null)
+    setDodConfirmed(false)
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,6 +61,8 @@ export const TasksPage: React.FC = () => {
 
   const handleSubmitEvidence = () => {
     if (!evidenceTaskId || !evidencePath) return
+    const currentTask = tasks.find(t => t.id === evidenceTaskId)
+    if (currentTask?.definitionOfDone && !dodConfirmed) return
 
     completeTask(evidenceTaskId, {
       type: evidenceType,
@@ -69,7 +76,7 @@ export const TasksPage: React.FC = () => {
 
   const handleCommitClick = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newTitle.trim()) return
+    if (!newTitle.trim() || !definitionOfDone.trim()) return
     setShowCommitConfirm(true)
   }
 
@@ -101,8 +108,9 @@ export const TasksPage: React.FC = () => {
         break
     }
 
-    createTask(newTitle, { difficulty, category, dueDate })
+    createTask(newTitle, { difficulty, category, dueDate, definitionOfDone })
     setNewTitle('')
+    setDefinitionOfDone('')
     setDeadlineType('none')
     setSpecificDate('')
     setShowCommitConfirm(false)
@@ -171,6 +179,19 @@ export const TasksPage: React.FC = () => {
           </select>
         </div>
 
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+            {t.dodLabel}
+          </label>
+          <textarea
+            className="input-field"
+            style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
+            placeholder={t.dodPlaceholder}
+            value={definitionOfDone}
+            onChange={(e) => setDefinitionOfDone(e.target.value)}
+          />
+        </div>
+
         {/* Deadline Options */}
         <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
@@ -233,6 +254,16 @@ export const TasksPage: React.FC = () => {
                   textDecoration: task.status === 'completed' ? 'line-through' : 'none',
                   color: task.status === 'completed' || task.status === 'failed' ? 'var(--color-text-muted)' : 'var(--color-text-primary)'
                 }}>{task.title}</h3>
+                {task.definitionOfDone && (
+                  <p style={{
+                    fontSize: 'var(--font-size-xs)',
+                    color: 'var(--color-text-muted)',
+                    margin: 'var(--space-1) 0 0 0',
+                    fontStyle: 'italic'
+                  }}>
+                    🎯 DoD: {task.definitionOfDone}
+                  </p>
+                )}
                 <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', marginTop: 'var(--space-1)', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                     {getLocalizedCategory(task.category)} • {getLocalizedDifficulty(task.difficulty)}
@@ -518,6 +549,43 @@ export const TasksPage: React.FC = () => {
                 </div>
               )}
 
+              {/* Definition of Done Confirmation */}
+              {currentTaskForEvidence?.definitionOfDone && (
+                <div style={{
+                  background: 'var(--color-bg-tertiary)',
+                  padding: 'var(--space-3)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-2)'
+                }}>
+                  <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                    📝 {language === 'en' ? 'Definition of Done Required:' : 'Yêu cầu Định nghĩa Hoàn thành:'}
+                  </span>
+                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0, fontStyle: 'italic' }}>
+                    "{currentTaskForEvidence.definitionOfDone}"
+                  </p>
+                  <label style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-2)',
+                    fontSize: 'var(--font-size-sm)',
+                    cursor: 'pointer',
+                    marginTop: 'var(--space-1)',
+                    userSelect: 'none'
+                  }}>
+                    <input
+                      type="checkbox"
+                      checked={dodConfirmed}
+                      onChange={(e) => setDodConfirmed(e.target.checked)}
+                    />
+                    <span>{t.dodConfirmLabel}</span>
+                  </label>
+                </div>
+              )}
+
               {/* Submit Buttons */}
               <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
                 <button
@@ -534,7 +602,7 @@ export const TasksPage: React.FC = () => {
                   type="button"
                   onClick={handleSubmitEvidence}
                   className="btn btn-primary"
-                  disabled={!evidencePath}
+                  disabled={!evidencePath || (!!currentTaskForEvidence?.definitionOfDone && !dodConfirmed)}
                 >
                   {t.completeYes}
                 </button>

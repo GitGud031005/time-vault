@@ -40,7 +40,8 @@ function initializeTables(sqlite: Database.Database) {
       due_date TEXT,
       evidence_type TEXT,
       evidence_path TEXT,
-      evidence_notes TEXT
+      evidence_notes TEXT,
+      definition_of_done TEXT
     );
 
     -- Ensure schema updates for existing tables
@@ -51,6 +52,7 @@ function initializeTables(sqlite: Database.Database) {
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_type TEXT;`) } catch (e) {}
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_path TEXT;`) } catch (e) {}
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_notes TEXT;`) } catch (e) {}
+  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN definition_of_done TEXT;`) } catch (e) {}
 
   sqlite.exec(`
 
