@@ -61,6 +61,7 @@ declare global {
         update: (id: string, data: any) => Promise<MonitoredApp>
         remove: (id: string) => Promise<boolean>
         detectRunning: () => Promise<{ name: string; pid: number }[]>
+        getInstalled: () => Promise<{ name: string; processName: string; path: string }[]>
       }
       usage: {
         getToday: () => Promise<any[]>

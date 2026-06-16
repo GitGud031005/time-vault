@@ -69,6 +69,12 @@ export const translations = {
     pauseTracking: 'Pause Tracking',
     resumeTracking: 'Resume Tracking',
     ptsPerMin: 'pt/min',
+    runningAppsTitle: 'Installed Applications',
+    scanProcsBtn: 'Scan Installed Apps',
+    scanningProcs: 'Scanning...',
+    searchProcsPlaceholder: 'Search installed apps...',
+    noActiveApps: 'No matching installed apps found.',
+    quickTrack: 'Track',
 
     // History Page
     ledgerHistory: 'Ledger Audit History',
@@ -179,6 +185,12 @@ export const translations = {
     pauseTracking: 'Tạm dừng theo dõi',
     resumeTracking: 'Tiếp tục theo dõi',
     ptsPerMin: 'điểm/phút',
+    runningAppsTitle: 'Ứng Dụng Đã Cài Đặt',
+    scanProcsBtn: 'Quét Ứng Dụng',
+    scanningProcs: 'Đang quét...',
+    searchProcsPlaceholder: 'Tìm ứng dụng đã cài...',
+    noActiveApps: 'Không tìm thấy ứng dụng phù hợp.',
+    quickTrack: 'Theo dõi',
 
     // History Page
     ledgerHistory: 'Lịch Sử Kiểm Toán Điểm Số',

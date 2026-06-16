@@ -53,6 +53,7 @@ function initializeTables(sqlite: Database.Database) {
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_path TEXT;`) } catch (e) {}
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_notes TEXT;`) } catch (e) {}
   try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN definition_of_done TEXT;`) } catch (e) {}
+  try { sqlite.exec(`ALTER TABLE installed_apps_cache ADD COLUMN icon TEXT;`) } catch (e) {}
 
   sqlite.exec(`
 
@@ -99,6 +100,14 @@ function initializeTables(sqlite: Database.Database) {
       status TEXT DEFAULT 'active',
       created_at TEXT DEFAULT (datetime('now')),
       last_interest_applied_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS installed_apps_cache (
+      path TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      process_name TEXT NOT NULL,
+      icon TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
     );
   `)
 }

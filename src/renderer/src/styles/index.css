@@ -116,3 +116,8 @@ html, body, #root {
   align-items: center;
   justify-content: center;
 }
+
+.process-row:hover {
+  background: var(--color-bg-tertiary) !important;
+  border-color: var(--color-accent-primary-light) !important;
+}

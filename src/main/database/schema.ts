@@ -70,3 +70,13 @@ export const loans = sqliteTable('loans', {
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   lastInterestAppliedAt: text('last_interest_applied_at').default(sql`(datetime('now'))`)
 })
+
+// Installed Apps Cache Table
+export const installedAppsCache = sqliteTable('installed_apps_cache', {
+  path: text('path').primaryKey(),
+  name: text('name').notNull(),
+  processName: text('process_name').notNull(),
+  icon: text('icon'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`)
+})
+

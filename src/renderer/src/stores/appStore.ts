@@ -4,6 +4,7 @@ import { MonitoredApp } from '../types'
 interface AppState {
   apps: MonitoredApp[]
   runningSystemProcesses: { name: string; pid: number }[]
+  installedApps: { name: string; processName: string; path: string }[]
   isLoading: boolean
 
   fetchApps: () => Promise<void>
@@ -11,11 +12,13 @@ interface AppState {
   updateApp: (id: string, config: Partial<MonitoredApp>) => Promise<void>
   removeApp: (id: string) => Promise<void>
   scanRunningProcesses: () => Promise<void>
+  fetchInstalledApps: () => Promise<void>
 }
 
 export const useAppStore = create<AppState>((set) => ({
   apps: [],
   runningSystemProcesses: [],
+  installedApps: [],
   isLoading: false,
 
   fetchApps: async () => {
@@ -47,5 +50,10 @@ export const useAppStore = create<AppState>((set) => ({
   scanRunningProcesses: async () => {
     const list = await window.api.apps.detectRunning()
     set({ runningSystemProcesses: list })
+  },
+
+  fetchInstalledApps: async () => {
+    const list = await window.api.apps.getInstalled()
+    set({ installedApps: list })
   }
 }))

@@ -25,7 +25,8 @@ const api = {
     add: (data: any) => ipcRenderer.invoke('apps:add', data),
     update: (id: string, data: any) => ipcRenderer.invoke('apps:update', id, data),
     remove: (id: string) => ipcRenderer.invoke('apps:remove', id),
-    detectRunning: () => ipcRenderer.invoke('apps:detectRunning')
+    detectRunning: () => ipcRenderer.invoke('apps:detectRunning'),
+    getInstalled: () => ipcRenderer.invoke('apps:getInstalled')
   },
 
   // Usage Logs
@@ -62,7 +63,7 @@ const api = {
 
   // Real-time Event Subscriptions
   on: (channel: string, callback: (...args: any[]) => void) => {
-    const allowed = ['points:updated', 'app:blocked', 'monitor:status', 'loans:updated']
+    const allowed = ['points:updated', 'app:blocked', 'monitor:status', 'loans:updated', 'apps:installedUpdated']
     if (allowed.includes(channel)) {
       ipcRenderer.on(channel, (_event, ...args) => callback(...args))
     }
