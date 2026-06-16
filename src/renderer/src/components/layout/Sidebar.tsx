@@ -123,20 +123,21 @@ export const Sidebar: React.FC = () => {
         </div>
         
         {/* Active Loan Display */}
-        {activeLoans.length > 0 && (
-          isSidebarCollapsed ? (
+        {(() => {
+          const totalOwed = activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)
+          return isSidebarCollapsed ? (
             <div
-              title={language === 'en' ? `Active Loan: ${activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} pts (10%/day)` : `Khoản vay hoạt động: ${activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} điểm (10%/ngày)`}
+              title={language === 'en' ? `Active Loan: ${totalOwed} pts (10%/day)` : `Khoản vay hoạt động: ${totalOwed} điểm (10%/ngày)`}
               style={{
                 marginTop: 'var(--space-2)',
                 fontSize: 'var(--font-size-xs)',
-                color: 'var(--color-accent-danger-light)',
+                color: totalOwed > 0 ? 'var(--color-accent-danger)' : 'var(--color-text-muted)',
                 fontWeight: 'bold',
                 textAlign: 'center',
                 width: '100%'
               }}
             >
-              🚨 {activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)}
+              {totalOwed > 0 ? '🚨' : '💳'} {totalOwed}
             </div>
           ) : (
             <div style={{
@@ -149,15 +150,15 @@ export const Sidebar: React.FC = () => {
               flexDirection: 'column',
               gap: '2px'
             }}>
-              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger-light)' }}>
-                ⚠️ {language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
+              <span style={{ fontWeight: 600, color: totalOwed > 0 ? 'var(--color-accent-danger)' : 'var(--color-text-muted)' }}>
+                {totalOwed > 0 ? '⚠️ ' : '💳 '}{language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
               </span>
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}>
-                {activeLoans.reduce((sum, l) => sum + l.principal + l.interest, 0)} {t.points} (10%/day)
+                {totalOwed} {t.points} (10%/day)
               </span>
             </div>
           )
-        )}
+        })()}
       </div>
     </div>
   )

@@ -79,7 +79,10 @@ export class MonitorService {
     // 0.1 Accrue interest for active loans
     const accruedInterest = this.loanService.accrueInterest()
 
-    if (expiredCount > 0 || accruedInterest > 0) {
+    // 0.2 Check and award daily reward
+    const dailyAwarded = this.checkDailyReward()
+
+    if (expiredCount > 0 || accruedInterest > 0 || dailyAwarded) {
       this.notifyRenderer('points:updated', this.pointsService.getBalance())
       this.notifyRenderer('loans:updated')
     }
@@ -160,6 +163,29 @@ export class MonitorService {
         }
       }
     }
+  }
+
+  private checkDailyReward(): boolean {
+    const today = new Date().toISOString().split('T')[0]
+
+    const lastClaim = this.db
+      .select()
+      .from(settings)
+      .where(eq(settings.key, 'points.last_daily_reward_date'))
+      .get()
+
+    if (lastClaim && lastClaim.value === today) {
+      return false
+    }
+
+    if (!lastClaim) {
+      this.db.insert(settings).values({ key: 'points.last_daily_reward_date', value: today }).run()
+    } else {
+      this.db.update(settings).set({ value: today }).where(eq(settings.key, 'points.last_daily_reward_date')).run()
+    }
+
+    this.pointsService.earnPoints(30, 'daily_reward')
+    return true
   }
 
   private notifyRenderer(channel: string, ...args: any[]) {

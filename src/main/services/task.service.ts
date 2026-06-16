@@ -12,7 +12,7 @@ const difficultyRewards = {
 
 export class TaskService {
   private db = getDatabase()
-  private pointsService: PointsService
+  public pointsService: PointsService
 
   constructor(pointsService: PointsService) {
     this.pointsService = pointsService

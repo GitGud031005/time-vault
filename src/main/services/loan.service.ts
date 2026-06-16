@@ -5,7 +5,7 @@ import { PointsService } from './points.service'
 
 export class LoanService {
   private db = getDatabase()
-  private pointsService: PointsService
+  public pointsService: PointsService
 
   constructor(pointsService: PointsService) {
     this.pointsService = pointsService
