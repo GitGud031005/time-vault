@@ -35,6 +35,11 @@ export const TasksPage: React.FC = () => {
   // Confirmation Modal States
   const [showCommitConfirm, setShowCommitConfirm] = useState(false)
 
+  // Tab & Modal Rework States
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false)
+  const [activeTab, setActiveTab] = useState<'todo' | 'danger' | 'completed'>('todo')
+  const [now, setNow] = useState(Date.now())
+
   // Evidence Upload States
   const [showEvidenceModal, setShowEvidenceModal] = useState(false)
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null)
@@ -50,6 +55,14 @@ export const TasksPage: React.FC = () => {
 
   useEffect(() => {
     fetchTasks()
+  }, [])
+
+  // Timer to tick every 10 seconds for real-time remaining calculations
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now())
+    }, 10000)
+    return () => clearInterval(timer)
   }, [])
 
   useEffect(() => {
@@ -181,19 +194,19 @@ export const TasksPage: React.FC = () => {
   const handleConfirmCommit = () => {
     let dueDate: string | undefined = undefined
 
-    const now = new Date()
+    const currentDate = new Date()
     switch (deadlineType) {
       case 'today':
-        dueDate = endOfDay(now).toISOString()
+        dueDate = endOfDay(currentDate).toISOString()
         break
       case 'week':
-        dueDate = endOfWeek(now, { weekStartsOn: 1 }).toISOString()
+        dueDate = endOfWeek(currentDate, { weekStartsOn: 1 }).toISOString()
         break
       case 'month':
-        dueDate = endOfMonth(now).toISOString()
+        dueDate = endOfMonth(currentDate).toISOString()
         break
       case 'year':
-        dueDate = endOfYear(now).toISOString()
+        dueDate = endOfYear(currentDate).toISOString()
         break
       case 'specific':
         if (specificDate) {
@@ -208,6 +221,7 @@ export const TasksPage: React.FC = () => {
     setDeadlineType('today')
     setSpecificDate('')
     setShowCommitConfirm(false)
+    setShowCreateTaskModal(false)
   }
 
   const getLocalizedCategory = (cat: string) => {
@@ -253,6 +267,78 @@ export const TasksPage: React.FC = () => {
     }
   }
 
+  // Filter categories
+  const todoTasks = tasks.filter(
+    (t) =>
+      t.status === 'pending' &&
+      (!t.dueDate || new Date(t.dueDate).getTime() - now > 3600000)
+  )
+
+  const dangerTasks = tasks.filter(
+    (t) =>
+      t.status === 'pending' &&
+      t.dueDate &&
+      new Date(t.dueDate).getTime() - now <= 3600000
+  )
+
+  const completedTasks = tasks.filter(
+    (t) => t.status === 'completed' || t.status === 'failed'
+  )
+
+  const getFilteredTasks = () => {
+    switch (activeTab) {
+      case 'todo':
+        return todoTasks
+      case 'danger':
+        return dangerTasks
+      case 'completed':
+        return completedTasks
+      default:
+        return todoTasks
+    }
+  }
+
+  const filteredTasks = getFilteredTasks()
+
+  const getRemainingTimeText = (dueDateStr: string) => {
+    const diff = new Date(dueDateStr).getTime() - now
+    if (diff <= 0) return language === 'en' ? 'Expired' : 'Đã hết hạn'
+
+    const minutes = Math.floor(diff / 60000)
+    if (minutes < 60) {
+      return language === 'en' ? `${minutes}m left` : `${minutes}p còn lại`
+    }
+
+    const hours = Math.floor(minutes / 60)
+    const remainingMinutes = minutes % 60
+    if (hours < 24) {
+      return language === 'en'
+        ? `${hours}h ${remainingMinutes}m left`
+        : `${hours}g ${remainingMinutes}p còn lại`
+    }
+
+    const days = Math.floor(hours / 24)
+    const remainingHours = hours % 24
+    return language === 'en'
+      ? `${days}d ${remainingHours}h left`
+      : `${days}ngày ${remainingHours}g còn lại`
+  }
+
+  const backdropStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: 'rgba(0, 0, 0, 0.75)',
+    backdropFilter: 'blur(8px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+    animation: 'fadeIn var(--transition-fast)'
+  }
+
   return (
     <div
       style={{
@@ -263,125 +349,133 @@ export const TasksPage: React.FC = () => {
       }}
       className="animate-fade"
     >
-      {/* Create Task Form */}
-      <form
-        onSubmit={handleCommitClick}
-        className="glass-panel"
+      {/* Top Header Row with Tabs and Add Task Button */}
+      <div
         style={{
-          padding: 'var(--space-5)',
-          borderRadius: 'var(--radius-lg)',
           display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-4)'
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 'var(--space-4)',
+          flexWrap: 'wrap',
+          borderBottom: '1px solid var(--color-border)',
+          paddingBottom: 'var(--space-4)'
         }}
       >
-        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            className="input-field"
-            style={{ flex: 1, minWidth: '200px' }}
-            placeholder={t.declareTask}
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-          />
-          <select
-            className="input-field"
-            style={{ width: '150px' }}
-            value={category}
-            onChange={(e) => setCategory(e.target.value as any)}
-          >
-            <option value="work">{t.categoryWork}</option>
-            <option value="study">{t.categoryStudy}</option>
-            <option value="health">{t.categoryHealth}</option>
-            <option value="personal">{t.categoryPersonal}</option>
-          </select>
-          <select
-            className="input-field"
-            style={{ width: '220px' }}
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as any)}
-          >
-            <option value="easy">
-              {t.difficultyEasy} (+15 {t.pointsVal})
-            </option>
-            <option value="medium">
-              {t.difficultyMedium} (+30 {t.pointsVal})
-            </option>
-            <option value="hard">
-              {t.difficultyHard} (+60 {t.pointsVal})
-            </option>
-            <option value="epic">
-              {t.difficultyEpic} (+120 {t.pointsVal})
-            </option>
-          </select>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          <label
-            style={{
-              fontSize: 'var(--font-size-xs)',
-              fontWeight: 600,
-              color: 'var(--color-text-secondary)'
-            }}
-          >
-            {t.dodLabel}
-          </label>
-          <textarea
-            className="input-field"
-            style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
-            placeholder={t.dodPlaceholder}
-            value={definitionOfDone}
-            onChange={(e) => setDefinitionOfDone(e.target.value)}
-          />
-        </div>
-
-        {/* Deadline Options */}
+        {/* Left Side: Tabs */}
         <div
-          style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}
+          style={{
+            display: 'flex',
+            background: 'var(--color-bg-secondary)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-md)',
+            padding: '4px',
+            gap: '4px'
+          }}
         >
-          <span
-            style={{
-              fontSize: 'var(--font-size-sm)',
-              color: 'var(--color-text-secondary)',
-              fontWeight: 600
-            }}
-          >
-            {t.deadlineLabel}
-          </span>
-          <select
-            className="input-field"
-            style={{ width: '200px' }}
-            value={deadlineType}
-            onChange={(e) => setDeadlineType(e.target.value as any)}
-          >
-            <option value="today">{t.deadlineToday}</option>
-            <option value="week">{t.deadlineWeek}</option>
-            <option value="month">{t.deadlineMonth}</option>
-            <option value="year">{t.deadlineYear}</option>
-            <option value="specific">{t.deadlineSpecific}</option>
-          </select>
+          {(['todo', 'danger', 'completed'] as const).map((tab) => {
+            const isActive = activeTab === tab
+            let label = ''
+            let count = 0
 
-          {deadlineType === 'specific' && (
-            <input
-              type="datetime-local"
-              className="input-field"
-              style={{ width: '220px' }}
-              value={specificDate}
-              onChange={(e) => setSpecificDate(e.target.value)}
-            />
-          )}
+            if (tab === 'todo') {
+              label = language === 'en' ? 'Todo' : 'Cần làm'
+              count = todoTasks.length
+            } else if (tab === 'danger') {
+              label = language === 'en' ? 'Danger' : 'Nguy hiểm'
+              count = dangerTasks.length
+            } else if (tab === 'completed') {
+              label = language === 'en' ? 'Completed' : 'Hoàn thành'
+              count = completedTasks.length
+            }
 
-          <button type="submit" className="btn btn-primary" style={{ marginLeft: 'auto' }}>
-            {t.commitTask}
-          </button>
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                style={{
+                  background: isActive ? 'var(--color-bg-tertiary)' : 'transparent',
+                  border: isActive ? '1px solid var(--color-border-accent)' : '1px solid transparent',
+                  color: isActive ? 'var(--color-accent-primary-light)' : 'var(--color-text-secondary)',
+                  padding: 'var(--space-2) var(--space-4)',
+                  borderRadius: 'var(--radius-sm)',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: 'var(--font-size-sm)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-2)',
+                  transition: 'all var(--transition-fast)'
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.color = 'var(--color-text-primary)'
+                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.color = 'var(--color-text-secondary)'
+                    e.currentTarget.style.background = 'transparent'
+                  }
+                }}
+              >
+                {label}
+                <span
+                  style={{
+                    background: tab === 'danger' && count > 0
+                      ? 'var(--color-accent-danger)'
+                      : 'var(--color-bg-tertiary)',
+                    color: tab === 'danger' && count > 0 ? '#fff' : 'var(--color-text-muted)',
+                    fontSize: 'var(--font-size-xs)',
+                    padding: '2px 6px',
+                    borderRadius: 'var(--radius-full)',
+                    minWidth: '20px',
+                    textAlign: 'center',
+                    fontWeight: 700
+                  }}
+                >
+                  {count}
+                </span>
+              </button>
+            )
+          })}
         </div>
-      </form>
+
+        {/* Right Side: Add Task Button */}
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setShowCreateTaskModal(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)'
+          }}
+        >
+          ➕ {language === 'en' ? 'Add Task' : 'Thêm nhiệm vụ'}
+        </button>
+      </div>
 
       {/* Task List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        {tasks
-          .filter((t) => t.status !== 'archived')
-          .map((task) => {
+        {filteredTasks.length === 0 ? (
+          <div
+            className="glass-panel"
+            style={{
+              padding: 'var(--space-8)',
+              borderRadius: 'var(--radius-lg)',
+              textAlign: 'center',
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--font-size-sm)'
+            }}
+          >
+            {activeTab === 'todo' && (language === 'en' ? 'No pending tasks left. Go take a break!' : 'Không còn nhiệm vụ cần làm. Hãy nghỉ ngơi!')}
+            {activeTab === 'danger' && (language === 'en' ? 'No urgent tasks. Good job!' : 'Không có nhiệm vụ khẩn cấp. Rất tốt!')}
+            {activeTab === 'completed' && (language === 'en' ? 'No completed tasks yet. Keep moving forward!' : 'Chưa hoàn thành nhiệm vụ nào. Cố gắng lên!')}
+          </div>
+        ) : (
+          filteredTasks.map((task) => {
             const hasEvidence = task.status === 'completed' && task.evidenceType
             return (
               <div
@@ -480,10 +574,15 @@ export const TasksPage: React.FC = () => {
                         <span
                           style={{
                             fontSize: 'var(--font-size-xs)',
-                            color: 'var(--color-accent-warning)'
+                            color:
+                              task.status === 'pending' && new Date(task.dueDate).getTime() - now <= 3600000
+                                ? 'var(--color-accent-danger)'
+                                : 'var(--color-accent-warning)',
+                            fontWeight: task.status === 'pending' && new Date(task.dueDate).getTime() - now <= 3600000 ? 'bold' : 'normal'
                           }}
                         >
                           ⏱️ {new Date(task.dueDate).toLocaleString()}
+                          {task.status === 'pending' && ` (${getRemainingTimeText(task.dueDate)})`}
                         </span>
                       )}
                       {task.status === 'completed' && task.evidenceType && (
@@ -551,413 +650,511 @@ export const TasksPage: React.FC = () => {
                       ✔️ {language === 'en' ? 'Complete' : 'Hoàn thành'}
                     </button>
                   )}
-                  <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
-                    +{task.pointsReward} {t.pointsVal}
-                  </span>
+                  {task.status === 'failed' ? (
+                    <span style={{ color: 'var(--color-accent-danger)', fontWeight: 600 }}>
+                      -{task.pointsReward * 2} {t.pointsVal}
+                    </span>
+                  ) : (
+                    <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
+                      +{task.pointsReward} {t.pointsVal}
+                    </span>
+                  )}
                 </div>
               </div>
             )
-          })}
+          })
+        )}
       </div>
 
-      {/* Custom Modal Backdrop */}
-      {(showCommitConfirm || showEvidenceModal || showEvidenceDetails) && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000
-          }}
-        >
-          {/* Commit Confirmation Modal */}
-          {showCommitConfirm && (
-            <div
-              className="glass-panel"
-              style={{
-                padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
-                maxWidth: '450px',
-                width: '90%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border-accent)',
-                background: 'var(--color-bg-secondary)'
-              }}
-            >
+      {/* Create Task Modal */}
+      {showCreateTaskModal && (
+        <div style={backdropStyle}>
+          <div
+            className="glass-panel animate-scale-in"
+            style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '600px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
-                ⚠️ {t.confirmTaskTitle}
+                📝 {language === 'en' ? 'Declare New Task' : 'Khai báo nhiệm vụ mới'}
               </h3>
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                {t.confirmTaskMessage}
-              </p>
-              <div
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setShowCreateTaskModal(false)}
                 style={{
-                  display: 'flex',
-                  gap: 'var(--space-3)',
-                  justifyContent: 'flex-end',
-                  marginTop: 'var(--space-2)'
+                  padding: 'var(--space-1) var(--space-2)',
+                  border: 'none',
+                  fontSize: 'var(--font-size-base)',
+                  minWidth: 'unset',
+                  height: 'unset'
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => setShowCommitConfirm(false)}
-                  className="btn btn-ghost"
-                >
-                  {t.confirmNo}
-                </button>
-                <button type="button" onClick={handleConfirmCommit} className="btn btn-primary">
-                  {t.confirmYes}
-                </button>
-              </div>
+                ✕
+              </button>
             </div>
-          )}
 
-          {/* Evidence Submission Modal */}
-          {showEvidenceModal && (
-            <div
-              className="glass-panel"
-              style={{
-                padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
-                maxWidth: '500px',
-                width: '90%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border-accent)',
-                background: 'var(--color-bg-secondary)',
-                animation: 'scaleIn var(--transition-fast)'
-              }}
+            <form
+              onSubmit={handleCommitClick}
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
             >
-              <h3
-                style={{
-                  fontSize: 'var(--font-size-lg)',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                🏆 {t.evidenceModalTitle}
-              </h3>
-              <p
-                style={{
-                  fontSize: 'var(--font-size-xs)',
-                  color: 'var(--color-text-secondary)',
-                  margin: '0 0 var(--space-2) 0',
-                  lineHeight: '1.4'
-                }}
-              >
-                {language === 'en'
-                  ? 'Drag & drop or click (+) to upload (Max 9 images). Click any preview to see full image.'
-                  : 'Kéo thả hoặc click vào ô trống (+) để tải lên (Tối đa 9 ảnh). Click vào ảnh xem trước để xem ảnh đầy đủ.'}
-              </p>
-
-              {/* Hidden File Input */}
-              <input
-                type="file"
-                id="evidence-file-input"
-                accept="image/*"
-                multiple
-                style={{ display: 'none' }}
-                onChange={handleFileChange}
-              />
-
-              {/* 3x3 Grid with previews and slots */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: 'var(--space-3)',
-                  marginTop: 'var(--space-1)'
-                }}
-              >
-                {Array.from({ length: 9 }).map((_, i) => {
-                  const hasImage = i < evidencePreviews.length
-                  if (hasImage) {
-                    return (
-                      <div
-                        key={i}
-                        style={{
-                          position: 'relative',
-                          aspectRatio: '1',
-                          borderRadius: 'var(--radius-md)',
-                          overflow: 'hidden',
-                          border: '1px solid var(--color-border)',
-                          background: 'var(--color-bg-tertiary)',
-                          boxShadow: 'var(--shadow-sm)'
-                        }}
-                      >
-                        <img
-                          src={evidencePreviews[i]}
-                          alt={`Preview ${i}`}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            cursor: 'zoom-in'
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setLightboxImage(evidencePreviews[i])
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRemoveFile(i)
-                          }}
-                          style={{
-                            position: 'absolute',
-                            top: '4px',
-                            right: '4px',
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            background: 'rgba(239, 68, 68, 0.9)',
-                            color: 'white',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '10px',
-                            fontWeight: 'bold',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    )
-                  } else {
-                    const isNextSlot = i === evidencePreviews.length
-                    return (
-                      <div
-                        key={i}
-                        onClick={() => document.getElementById('evidence-file-input')?.click()}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        style={{
-                          aspectRatio: '1',
-                          borderRadius: 'var(--radius-md)',
-                          border:
-                            '2px dashed ' +
-                            (isDragging && isNextSlot
-                              ? 'var(--color-accent-primary-light)'
-                              : 'var(--color-border)'),
-                          background:
-                            isDragging && isNextSlot
-                              ? 'rgba(99, 102, 241, 0.1)'
-                              : 'var(--color-bg-tertiary)',
-                          cursor: 'pointer',
-                          transition: 'all var(--transition-fast)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '28px',
-                          fontWeight: 500,
-                          color: 'var(--color-text-muted)',
-                          userSelect: 'none',
-                          boxShadow: 'var(--shadow-sm)'
-                        }}
-                      >
-                        +
-                      </div>
-                    )
-                  }
-                })}
-              </div>
-
-              {/* Notes field */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                <label
-                  style={{
-                    fontSize: 'var(--font-size-sm)',
-                    color: 'var(--color-text-secondary)'
-                  }}
-                >
-                  {language === 'en' ? 'Notes (Optional):' : 'Ghi chú (Không bắt buộc):'}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                  {language === 'en' ? 'Task Title:' : 'Tên nhiệm vụ:'}
                 </label>
-                <textarea
+                <input
+                  type="text"
                   className="input-field"
-                  placeholder={t.evidenceNotesLabel}
-                  value={evidenceNotes}
-                  onChange={(e) => setEvidenceNotes(e.target.value)}
-                  style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
+                  placeholder={t.declareTask}
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  required
                 />
               </div>
 
-              {/* Submit Buttons */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                  <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                    {language === 'en' ? 'Category:' : 'Danh mục:'}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as any)}
+                  >
+                    <option value="work">{t.categoryWork}</option>
+                    <option value="study">{t.categoryStudy}</option>
+                    <option value="health">{t.categoryHealth}</option>
+                    <option value="personal">{t.categoryPersonal}</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                  <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                    {language === 'en' ? 'Difficulty:' : 'Độ khó:'}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value as any)}
+                  >
+                    <option value="easy">
+                      {t.difficultyEasy} (+15 {t.pointsVal})
+                    </option>
+                    <option value="medium">
+                      {t.difficultyMedium} (+30 {t.pointsVal})
+                    </option>
+                    <option value="hard">
+                      {t.difficultyHard} (+60 {t.pointsVal})
+                    </option>
+                    <option value="epic">
+                      {t.difficultyEpic} (+120 {t.pointsVal})
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                <label
+                  style={{
+                    fontSize: 'var(--font-size-xs)',
+                    fontWeight: 600,
+                    color: 'var(--color-text-secondary)'
+                  }}
+                >
+                  {t.dodLabel}
+                </label>
+                <textarea
+                  className="input-field"
+                  style={{ width: '100%', minHeight: '80px', resize: 'vertical' }}
+                  placeholder={t.dodPlaceholder}
+                  value={definitionOfDone}
+                  onChange={(e) => setDefinitionOfDone(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)', alignItems: 'end' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                  <label
+                    style={{
+                      fontSize: 'var(--font-size-xs)',
+                      fontWeight: 600,
+                      color: 'var(--color-text-secondary)'
+                    }}
+                  >
+                    {t.deadlineLabel}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={deadlineType}
+                    onChange={(e) => setDeadlineType(e.target.value as any)}
+                  >
+                    <option value="today">{t.deadlineToday}</option>
+                    <option value="week">{t.deadlineWeek}</option>
+                    <option value="month">{t.deadlineMonth}</option>
+                    <option value="year">{t.deadlineYear}</option>
+                    <option value="specific">{t.deadlineSpecific}</option>
+                  </select>
+                </div>
+
+                {deadlineType === 'specific' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                    <label
+                      style={{
+                        fontSize: 'var(--font-size-xs)',
+                        fontWeight: 600,
+                        color: 'var(--color-text-secondary)'
+                      }}
+                    >
+                      {language === 'en' ? 'Select Date & Time:' : 'Chọn ngày & giờ:'}
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="input-field"
+                      value={specificDate}
+                      onChange={(e) => setSpecificDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                ) : (
+                  <div />
+                )}
+              </div>
+
               <div
                 style={{
                   display: 'flex',
                   gap: 'var(--space-3)',
                   justifyContent: 'flex-end',
-                  marginTop: 'var(--space-2)'
+                  marginTop: 'var(--space-4)'
                 }}
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowEvidenceModal(false)
-                    resetEvidenceForm()
-                  }}
+                  onClick={() => setShowCreateTaskModal(false)}
                   className="btn btn-ghost"
                 >
-                  {t.completeNo}
+                  {language === 'en' ? 'Cancel' : 'Hủy bỏ'}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleSubmitEvidence}
-                  className="btn btn-primary"
-                  disabled={evidencePaths.length === 0}
-                >
-                  {t.completeYes}
+                <button type="submit" className="btn btn-primary">
+                  {t.commitTask}
                 </button>
               </div>
-            </div>
-          )}
+            </form>
+          </div>
+        </div>
+      )}
 
-          {/* Evidence Details Modal */}
-          {showEvidenceDetails && (
+      {/* Commit Confirmation Modal */}
+      {showCommitConfirm && (
+        <div style={{ ...backdropStyle, zIndex: 1050 }}>
+          <div
+            className="glass-panel animate-scale-in"
+            style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '450px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
+              ⚠️ {t.confirmTaskTitle}
+            </h3>
+            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+              {t.confirmTaskMessage}
+            </p>
             <div
-              className="glass-panel"
               style={{
-                padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
-                maxWidth: '500px',
-                width: '90%',
                 display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border-accent)',
-                background: 'var(--color-bg-secondary)',
-                animation: 'scaleIn var(--transition-fast)'
+                gap: 'var(--space-3)',
+                justifyContent: 'flex-end',
+                marginTop: 'var(--space-2)'
               }}
             >
-              <h3
-                style={{
-                  fontSize: 'var(--font-size-lg)',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
+              <button
+                type="button"
+                onClick={() => setShowCommitConfirm(false)}
+                className="btn btn-ghost"
               >
-                🔍 {language === 'en' ? 'Work Evidence Details' : 'Chi tiết minh chứng công việc'}
-              </h3>
+                {t.confirmNo}
+              </button>
+              <button type="button" onClick={handleConfirmCommit} className="btn btn-primary">
+                {t.confirmYes}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 'var(--space-3)',
-                  marginTop: 'var(--space-2)'
-                }}
-              >
-                {showEvidenceDetails.evidenceType === 'file' && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 'var(--space-1)',
-                      marginTop: 'var(--space-2)'
-                    }}
-                  >
-                    <span
-                      style={{
-                        color: 'var(--color-text-secondary)',
-                        fontSize: 'var(--font-size-sm)'
-                      }}
-                    >
-                      {language === 'en'
-                        ? 'Evidence Images (Click on image to see the full image):'
-                        : 'Hình ảnh minh chứng (Nhấp vào ảnh để xem ảnh đầy đủ):'}
-                    </span>
+      {/* Evidence Submission Modal */}
+      {showEvidenceModal && (
+        <div style={backdropStyle}>
+          <div
+            className="glass-panel animate-scale-in"
+            style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '500px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <h3
+              style={{
+                fontSize: 'var(--font-size-lg)',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              🏆 {t.evidenceModalTitle}
+            </h3>
+            <p
+              style={{
+                fontSize: 'var(--font-size-xs)',
+                color: 'var(--color-text-secondary)',
+                margin: '0 0 var(--space-2) 0',
+                lineHeight: '1.4'
+              }}
+            >
+              {language === 'en'
+                ? 'Drag & drop or click (+) to upload (Max 9 images). Click any preview to see full image.'
+                : 'Kéo thả hoặc click vào ô trống (+) để tải lên (Tối đa 9 ảnh). Click vào ảnh xem trước để xem ảnh đầy đủ.'}
+            </p>
+
+            <input
+              type="file"
+              id="evidence-file-input"
+              accept="image/*"
+              multiple
+              style={{ display: 'none' }}
+              onChange={handleFileChange}
+            />
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 'var(--space-3)',
+                marginTop: 'var(--space-1)'
+              }}
+            >
+              {Array.from({ length: 9 }).map((_, i) => {
+                const hasImage = i < evidencePreviews.length
+                if (hasImage) {
+                  return (
                     <div
+                      key={i}
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, 1fr)',
-                        gap: 'var(--space-2)',
-                        padding: 'var(--space-2)',
-                        border: '1px solid var(--color-border)',
+                        position: 'relative',
+                        aspectRatio: '1',
                         borderRadius: 'var(--radius-md)',
-                        background: 'var(--color-bg-tertiary)'
+                        overflow: 'hidden',
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-bg-tertiary)',
+                        boxShadow: 'var(--shadow-sm)'
                       }}
                     >
-                      {Array.from({ length: 9 }).map((_, i) => {
-                        const hasImage = i < evidenceImagesBase64.length
-                        if (hasImage) {
-                          const src = evidenceImagesBase64[i]
-                          return (
-                            <div
-                              key={i}
-                              style={{
-                                position: 'relative',
-                                aspectRatio: '1',
-                                borderRadius: 'var(--radius-sm)',
-                                overflow: 'hidden',
-                                border: '1px solid var(--color-border)'
-                              }}
-                            >
-                              <img
-                                src={src}
-                                alt={`Evidence ${i + 1}`}
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover',
-                                  cursor: 'zoom-in'
-                                }}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setLightboxImage(src)
-                                }}
-                              />
-                            </div>
-                          )
-                        } else {
-                          return (
-                            <div
-                              key={i}
-                              style={{
-                                aspectRatio: '1',
-                                borderRadius: 'var(--radius-sm)',
-                                border: '2px dashed var(--color-border)',
-                                background: 'var(--color-bg-secondary)',
-                                opacity: 0.3,
-                                userSelect: 'none'
-                              }}
-                            />
-                          )
-                        }
-                      })}
+                      <img
+                        src={evidencePreviews[i]}
+                        alt={`Preview ${i}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          cursor: 'zoom-in'
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setLightboxImage(evidencePreviews[i])
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRemoveFile(i)
+                        }}
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          right: '4px',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          background: 'rgba(239, 68, 68, 0.9)',
+                          color: 'white',
+                          border: 'none',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '10px',
+                          fontWeight: 'bold',
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                        }}
+                      >
+                        ✕
+                      </button>
                     </div>
-                  </div>
-                )}
+                  )
+                } else {
+                  const isNextSlot = i === evidencePreviews.length
+                  return (
+                    <div
+                      key={i}
+                      onClick={() => document.getElementById('evidence-file-input')?.click()}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      style={{
+                        aspectRatio: '1',
+                        borderRadius: 'var(--radius-md)',
+                        border:
+                          '2px dashed ' +
+                          (isDragging && isNextSlot
+                            ? 'var(--color-accent-primary-light)'
+                            : 'var(--color-border)'),
+                        background:
+                          isDragging && isNextSlot
+                            ? 'rgba(99, 102, 241, 0.1)'
+                            : 'var(--color-bg-tertiary)',
+                        cursor: 'pointer',
+                        transition: 'all var(--transition-fast)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '28px',
+                        fontWeight: 500,
+                        color: 'var(--color-text-muted)',
+                        userSelect: 'none',
+                        boxShadow: 'var(--shadow-sm)'
+                      }}
+                    >
+                      +
+                    </div>
+                  )
+                }
+              })}
+            </div>
 
-                {/* Notes or Text Content */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <label
+                style={{
+                  fontSize: 'var(--font-size-sm)',
+                  color: 'var(--color-text-secondary)'
+                }}
+              >
+                {language === 'en' ? 'Notes (Optional):' : 'Ghi chú (Không bắt buộc):'}
+              </label>
+              <textarea
+                className="input-field"
+                placeholder={t.evidenceNotesLabel}
+                value={evidenceNotes}
+                onChange={(e) => setEvidenceNotes(e.target.value)}
+                style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                justifyContent: 'flex-end',
+                marginTop: 'var(--space-2)'
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEvidenceModal(false)
+                  resetEvidenceForm()
+                }}
+                className="btn btn-ghost"
+              >
+                {t.completeNo}
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitEvidence}
+                className="btn btn-primary"
+                disabled={evidencePaths.length === 0}
+              >
+                {t.completeYes}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Evidence Details Modal */}
+      {showEvidenceDetails && (
+        <div style={backdropStyle}>
+          <div
+            className="glass-panel animate-scale-in"
+            style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '500px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <h3
+              style={{
+                fontSize: 'var(--font-size-lg)',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              🔍 {language === 'en' ? 'Work Evidence Details' : 'Chi tiết minh chứng công việc'}
+            </h3>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-3)',
+                marginTop: 'var(--space-2)'
+              }}
+            >
+              {showEvidenceDetails.evidenceType === 'file' && (
                 <div
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 'var(--space-1)',
-                    marginTop: 'var(--space-1)'
+                    marginTop: 'var(--space-2)'
                   }}
                 >
                   <span
@@ -966,115 +1163,194 @@ export const TasksPage: React.FC = () => {
                       fontSize: 'var(--font-size-sm)'
                     }}
                   >
-                    {showEvidenceDetails.evidenceType === 'text'
-                      ? language === 'en'
-                        ? 'Evidence Content:'
-                        : 'Nội dung minh chứng:'
-                      : language === 'en'
-                        ? 'Notes:'
-                        : 'Ghi chú:'}
+                    {language === 'en'
+                      ? 'Evidence Images (Click on image to see the full image):'
+                      : 'Hình ảnh minh chứng (Nhấp vào ảnh để xem ảnh đầy đủ):'}
                   </span>
                   <div
                     style={{
-                      fontSize: 'var(--font-size-sm)',
-                      background: 'var(--color-bg-tertiary)',
-                      padding: 'var(--space-3)',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gap: 'var(--space-2)',
+                      padding: 'var(--space-2)',
+                      border: '1px solid var(--color-border)',
                       borderRadius: 'var(--radius-md)',
-                      whiteSpace: 'pre-wrap',
-                      minHeight: '60px',
-                      color: 'var(--color-text-primary)',
-                      border: '1px solid var(--color-border)'
+                      background: 'var(--color-bg-tertiary)'
                     }}
                   >
-                    {showEvidenceDetails.evidenceType === 'text'
-                      ? showEvidenceDetails.evidencePath
-                      : showEvidenceDetails.evidenceNotes ||
-                        (language === 'en' ? 'No notes provided.' : 'Không có ghi chú.')}
+                    {Array.from({ length: 9 }).map((_, i) => {
+                      const hasImage = i < evidenceImagesBase64.length
+                      if (hasImage) {
+                        const src = evidenceImagesBase64[i]
+                        return (
+                          <div
+                            key={i}
+                            style={{
+                              position: 'relative',
+                              aspectRatio: '1',
+                              borderRadius: 'var(--radius-sm)',
+                              overflow: 'hidden',
+                              border: '1px solid var(--color-border)'
+                            }}
+                          >
+                            <img
+                              src={src}
+                              alt={`Evidence ${i + 1}`}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                cursor: 'zoom-in'
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setLightboxImage(src)
+                              }}
+                            />
+                          </div>
+                        )
+                      } else {
+                        return (
+                          <div
+                            key={i}
+                            style={{
+                              aspectRatio: '1',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '2px dashed var(--color-border)',
+                              background: 'var(--color-bg-secondary)',
+                              opacity: 0.3,
+                              userSelect: 'none'
+                            }}
+                          />
+                        )
+                      }
+                    })}
                   </div>
                 </div>
-              </div>
+              )}
 
               <div
-                style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-3)' }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-1)',
+                  marginTop: 'var(--space-1)'
+                }}
               >
-                <button
-                  type="button"
-                  onClick={() => setShowEvidenceDetails(null)}
-                  className="btn btn-ghost"
+                <span
+                  style={{
+                    color: 'var(--color-text-secondary)',
+                    fontSize: 'var(--font-size-sm)'
+                  }}
                 >
-                  {language === 'en' ? 'Close' : 'Đóng'}
-                </button>
+                  {showEvidenceDetails.evidenceType === 'text'
+                    ? language === 'en'
+                      ? 'Evidence Content:'
+                      : 'Nội dung minh chứng:'
+                    : language === 'en'
+                      ? 'Notes:'
+                      : 'Ghi chú:'}
+                </span>
+                <div
+                  style={{
+                    fontSize: 'var(--font-size-sm)',
+                    background: 'var(--color-bg-tertiary)',
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-md)',
+                    whiteSpace: 'pre-wrap',
+                    minHeight: '60px',
+                    color: 'var(--color-text-primary)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                >
+                  {showEvidenceDetails.evidenceType === 'text'
+                    ? showEvidenceDetails.evidencePath
+                    : showEvidenceDetails.evidenceNotes ||
+                      (language === 'en' ? 'No notes provided.' : 'Không có ghi chú.')}
+                </div>
               </div>
             </div>
-          )}
 
-          {/* Lightbox Modal */}
-          {lightboxImage && (
             <div
-              onClick={() => setLightboxImage(null)}
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'rgba(0, 0, 0, 0.95)',
-                backdropFilter: 'blur(10px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 2000,
-                cursor: 'zoom-out',
-                animation: 'fadeIn var(--transition-fast)'
-              }}
+              style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-3)' }}
             >
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setLightboxImage(null)
-                }}
-                style={{
-                  position: 'absolute',
-                  top: '20px',
-                  right: '20px',
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '40px',
-                  height: '40px',
-                  fontSize: '18px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'background var(--transition-fast)'
-                }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)')
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')
-                }
+                onClick={() => setShowEvidenceDetails(null)}
+                className="btn btn-ghost"
               >
-                ✕
+                {language === 'en' ? 'Close' : 'Đóng'}
               </button>
-              <img
-                src={lightboxImage}
-                alt="Full size evidence"
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  maxWidth: '75%',
-                  maxHeight: '75%',
-                  objectFit: 'contain',
-                  borderRadius: 'var(--radius-md)',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-                  cursor: 'default'
-                }}
-              />
             </div>
-          )}
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.95)',
+            backdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 2000,
+            cursor: 'zoom-out',
+            animation: 'fadeIn var(--transition-fast)'
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLightboxImage(null)
+            }}
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              background: 'rgba(255, 255, 255, 0.1)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '50%',
+              width: '40px',
+              height: '40px',
+              fontSize: '18px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'background var(--transition-fast)'
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')
+            }
+          >
+            ✕
+          </button>
+          <img
+            src={lightboxImage}
+            alt="Full size evidence"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '75%',
+              maxHeight: '75%',
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-md)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+              cursor: 'default'
+            }}
+          />
         </div>
       )}
     </div>
