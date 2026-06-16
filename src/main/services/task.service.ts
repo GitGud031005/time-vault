@@ -45,21 +45,29 @@ export class TaskService {
     dueDate?: string
     definitionOfDone?: string
   }) {
+    if (!data.dueDate) {
+      throw new Error('Deadline is required')
+    }
+
     const difficulty = data.difficulty || 'medium'
     const pointsReward = difficultyRewards[difficulty]
 
-    return this.db.insert(tasks).values({
-      title: data.title,
-      description: data.description || '',
-      category: data.category || 'general',
-      difficulty,
-      pointsReward,
-      isPermanent: 1, // All committed tasks are permanent by default
-      recurrence: data.recurrence || null,
-      status: 'pending',
-      dueDate: data.dueDate || null,
-      definitionOfDone: data.definitionOfDone || null
-    }).returning().get()
+    return this.db
+      .insert(tasks)
+      .values({
+        title: data.title,
+        description: data.description || '',
+        category: data.category || 'general',
+        difficulty,
+        pointsReward,
+        isPermanent: 1, // All committed tasks are permanent by default
+        recurrence: data.recurrence || null,
+        status: 'pending',
+        dueDate: data.dueDate,
+        definitionOfDone: data.definitionOfDone || null
+      })
+      .returning()
+      .get()
   }
 
   updateTask(id: string, data: any) {
@@ -91,7 +99,7 @@ export class TaskService {
         const fileName = `${task.id}-${pathLib.basename(evidence.path)}`
         const destPath = pathLib.join(evidenceDir, fileName)
         fs.copyFileSync(evidence.path, destPath)
-        
+
         finalPath = destPath
       } catch (err) {
         console.error('Failed to copy evidence file:', err)
@@ -101,8 +109,8 @@ export class TaskService {
     const completedTime = new Date().toISOString()
     const updated = this.db
       .update(tasks)
-      .set({ 
-        status: 'completed', 
+      .set({
+        status: 'completed',
         completedAt: completedTime,
         evidenceType: evidence?.type || null,
         evidencePath: finalPath,
@@ -120,7 +128,7 @@ export class TaskService {
   deleteTask(id: string): boolean {
     const task = this.db.select().from(tasks).where(eq(tasks.id, id)).get()
     if (!task) return false
-    
+
     // Prevent deletion of permanent tasks directly
     if (task.isPermanent) {
       this.db.update(tasks).set({ status: 'archived' }).where(eq(tasks.id, id)).run()
@@ -146,9 +154,13 @@ export class TaskService {
       if (t.recurrence === 'daily') {
         shouldReset = true // Simplification: reset every day
       }
-      
+
       if (shouldReset) {
-        this.db.update(tasks).set({ status: 'pending', completedAt: null }).where(eq(tasks.id, t.id)).run()
+        this.db
+          .update(tasks)
+          .set({ status: 'pending', completedAt: null })
+          .where(eq(tasks.id, t.id))
+          .run()
         resetCount++
       }
     }
@@ -160,20 +172,11 @@ export class TaskService {
     const expiredTasks = this.db
       .select()
       .from(tasks)
-      .where(
-        and(
-          eq(tasks.status, 'pending'),
-          sql`due_date IS NOT NULL AND due_date < ${now}`
-        )
-      )
+      .where(and(eq(tasks.status, 'pending'), sql`due_date IS NOT NULL AND due_date < ${now}`))
       .all()
 
     for (const t of expiredTasks) {
-      this.db
-        .update(tasks)
-        .set({ status: 'failed' })
-        .where(eq(tasks.id, t.id))
-        .run()
+      this.db.update(tasks).set({ status: 'failed' }).where(eq(tasks.id, t.id)).run()
 
       const penalty = t.pointsReward * 2
       this.pointsService.spendPoints(penalty, 'task_failed', t.id, true)

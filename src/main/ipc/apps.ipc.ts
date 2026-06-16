@@ -16,14 +16,18 @@ export function registerAppHandlers(pointsService: PointsService) {
 
   ipcMain.handle('apps:add', (_e, data) => {
     const cost = Math.max(1, Math.round(data.pointsPerMinute || 1))
-    return db.insert(monitoredApps).values({
-      name: data.name,
-      processName: data.processName.toLowerCase(),
-      category: data.category || 'entertainment',
-      pointsPerMinute: cost,
-      dailyThreshold: data.dailyThreshold || 60,
-      iconPath: data.iconPath
-    }).returning().get()
+    return db
+      .insert(monitoredApps)
+      .values({
+        name: data.name,
+        processName: data.processName.toLowerCase(),
+        category: data.category || 'entertainment',
+        pointsPerMinute: cost,
+        dailyThreshold: data.dailyThreshold || 60,
+        iconPath: data.iconPath
+      })
+      .returning()
+      .get()
   })
 
   ipcMain.handle('apps:update', (_e, id, data) => {
@@ -38,15 +42,17 @@ export function registerAppHandlers(pointsService: PointsService) {
     if (!appInfo) {
       throw new Error('App not found')
     }
-    
+
     const cost = appInfo.pointsPerMinute || 1
     const tax = cost * 100
-    
+
     const success = pointsService.spendPoints(tax, 'app_removal_tax', id, false)
     if (!success) {
-      throw new Error(`Insufficient points. You need ${tax} points to pay the removal tax (100x app cost).`)
+      throw new Error(
+        `Insufficient points. You need ${tax} points to pay the removal tax (100x app cost).`
+      )
     }
-    
+
     db.delete(monitoredApps).where(eq(monitoredApps.id, id)).run()
     return true
   })
@@ -59,11 +65,11 @@ export function registerAppHandlers(pointsService: PointsService) {
     const cached = db.select().from(installedAppsCache).all()
 
     if (!isScanning) {
-      isScanning = true;
-      (async () => {
+      isScanning = true
+      ;(async () => {
         try {
           const freshList = await getInstalledApps()
-          
+
           // Extract icons concurrently
           const freshListWithIcons = await Promise.all(
             freshList.map(async (item) => {
@@ -78,16 +84,18 @@ export function registerAppHandlers(pointsService: PointsService) {
               return { ...item, icon: '' }
             })
           )
-          
+
           db.transaction((tx) => {
             tx.delete(installedAppsCache).run()
             for (const appItem of freshListWithIcons) {
-              tx.insert(installedAppsCache).values({
-                path: appItem.path,
-                name: appItem.name,
-                processName: appItem.processName,
-                icon: appItem.icon
-              }).run()
+              tx.insert(installedAppsCache)
+                .values({
+                  path: appItem.path,
+                  name: appItem.name,
+                  processName: appItem.processName,
+                  icon: appItem.icon
+                })
+                .run()
             }
           })
 

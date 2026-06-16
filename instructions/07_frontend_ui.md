@@ -28,33 +28,44 @@ export const Sidebar: React.FC = () => {
   ]
 
   return (
-    <div className={`glass-panel`} style={{
-      width: isSidebarCollapsed ? '70px' : 'var(--sidebar-width)',
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      transition: 'width var(--transition-base)',
-      padding: 'var(--space-4) var(--space-3)',
-      borderRight: '1px solid var(--color-border)',
-      position: 'relative'
-    }}>
-      {/* Brand Header */}
-      <div style={{
+    <div
+      className={`glass-panel`}
+      style={{
+        width: isSidebarCollapsed ? '70px' : 'var(--sidebar-width)',
+        height: '100%',
         display: 'flex',
-        alignItems: 'center',
-        gap: 'var(--space-3)',
-        marginBottom: 'var(--space-8)',
-        paddingLeft: 'var(--space-2)'
-      }}>
-        <span style={{ fontSize: '1.5rem', filter: 'drop-shadow(var(--shadow-glow-primary))' }}>⌛</span>
+        flexDirection: 'column',
+        transition: 'width var(--transition-base)',
+        padding: 'var(--space-4) var(--space-3)',
+        borderRight: '1px solid var(--color-border)',
+        position: 'relative'
+      }}
+    >
+      {/* Brand Header */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-3)',
+          marginBottom: 'var(--space-8)',
+          paddingLeft: 'var(--space-2)'
+        }}
+      >
+        <span style={{ fontSize: '1.5rem', filter: 'drop-shadow(var(--shadow-glow-primary))' }}>
+          ⌛
+        </span>
         {!isSidebarCollapsed && (
-          <h2 style={{
-            fontSize: 'var(--font-size-xl)',
-            fontWeight: 800,
-            background: 'var(--gradient-primary)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}>Time Vault</h2>
+          <h2
+            style={{
+              fontSize: 'var(--font-size-xl)',
+              fontWeight: 800,
+              background: 'var(--gradient-primary)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent'
+            }}
+          >
+            Time Vault
+          </h2>
         )}
       </div>
 
@@ -87,26 +98,43 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Points Meter */}
-      <div className="glass-panel animate-float" style={{
-        padding: 'var(--space-4)',
-        borderRadius: 'var(--radius-lg)',
-        marginTop: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: isSidebarCollapsed ? 'center' : 'flex-start',
-        gap: 'var(--space-1)',
-        borderColor: 'var(--color-border-accent)'
-      }}>
-        <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+      <div
+        className="glass-panel animate-float"
+        style={{
+          padding: 'var(--space-4)',
+          borderRadius: 'var(--radius-lg)',
+          marginTop: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: isSidebarCollapsed ? 'center' : 'flex-start',
+          gap: 'var(--space-1)',
+          borderColor: 'var(--color-border-accent)'
+        }}
+      >
+        <span
+          style={{
+            fontSize: 'var(--font-size-xs)',
+            color: 'var(--color-text-muted)',
+            fontWeight: 600
+          }}
+        >
           {isSidebarCollapsed ? 'PTS' : 'REMAINING TIME'}
         </span>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-1)' }}>
-          <span style={{
-            fontSize: isSidebarCollapsed ? 'var(--font-size-lg)' : 'var(--font-size-3xl)',
-            fontWeight: 800,
-            color: 'var(--color-accent-success)'
-          }}>{balance}</span>
-          {!isSidebarCollapsed && <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>pts</span>}
+          <span
+            style={{
+              fontSize: isSidebarCollapsed ? 'var(--font-size-lg)' : 'var(--font-size-3xl)',
+              fontWeight: 800,
+              color: 'var(--color-accent-success)'
+            }}
+          >
+            {balance}
+          </span>
+          {!isSidebarCollapsed && (
+            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+              pts
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -130,28 +158,43 @@ export const Header: React.FC = () => {
   const handleClose = () => window.api.window.close()
 
   return (
-    <header style={{
-      height: 'var(--header-height)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 var(--space-6)',
-      borderBottom: '1px solid var(--color-border)',
-      background: 'var(--color-bg-secondary)',
-      // Makes entire header draggable except buttons
-      WebkitAppRegion: 'drag' as any
-    }}>
-      <h1 style={{
-        fontSize: 'var(--font-size-lg)',
-        fontWeight: 700,
-        textTransform: 'capitalize'
-      }}>{currentPage} Dashboard</h1>
+    <header
+      style={{
+        height: 'var(--header-height)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 var(--space-6)',
+        borderBottom: '1px solid var(--color-border)',
+        background: 'var(--color-bg-secondary)',
+        // Makes entire header draggable except buttons
+        WebkitAppRegion: 'drag' as any
+      }}
+    >
+      <h1
+        style={{
+          fontSize: 'var(--font-size-lg)',
+          fontWeight: 700,
+          textTransform: 'capitalize'
+        }}
+      >
+        {currentPage} Dashboard
+      </h1>
 
       {/* Window Controls */}
       <div style={{ display: 'flex', gap: 'var(--space-2)', WebkitAppRegion: 'no-drag' as any }}>
-        <button onClick={handleMinimize} style={winBtnStyle}>—</button>
-        <button onClick={handleMaximize} style={winBtnStyle}>⛶</button>
-        <button onClick={handleClose} style={{ ...winBtnStyle, hoverColor: 'var(--color-accent-danger)' }}>✕</button>
+        <button onClick={handleMinimize} style={winBtnStyle}>
+          —
+        </button>
+        <button onClick={handleMaximize} style={winBtnStyle}>
+          ⛶
+        </button>
+        <button
+          onClick={handleClose}
+          style={{ ...winBtnStyle, hoverColor: 'var(--color-accent-danger)' }}
+        >
+          ✕
+        </button>
       </div>
     </header>
   )
@@ -188,12 +231,14 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       <Sidebar />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
         <Header />
-        <main style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: 'var(--space-6)',
-          background: 'var(--color-bg-primary)'
-        }}>
+        <main
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: 'var(--space-6)',
+            background: 'var(--color-bg-primary)'
+          }}
+        >
           {children}
         </main>
       </div>
@@ -224,62 +269,141 @@ export const DashboardPage: React.FC = () => {
     fetchTasks({ status: 'pending' })
   }, [])
 
-  const pendingTasks = tasks.filter(t => t.status === 'pending')
+  const pendingTasks = tasks.filter((t) => t.status === 'pending')
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }} className="animate-fade">
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+      className="animate-fade"
+    >
       {/* Metrics Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
-        <div className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}>
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>REMAINING VAULT CREDITS</h4>
-          <p style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 800, color: 'var(--color-accent-primary-light)', margin: 'var(--space-2) 0' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: 'var(--space-4)'
+        }}
+      >
+        <div
+          className="glass-panel"
+          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
+        >
+          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
+            REMAINING VAULT CREDITS
+          </h4>
+          <p
+            style={{
+              fontSize: 'var(--font-size-3xl)',
+              fontWeight: 800,
+              color: 'var(--color-accent-primary-light)',
+              margin: 'var(--space-2) 0'
+            }}
+          >
             {balance} pts
           </p>
         </div>
-        
-        <div className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}>
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>EARNED TODAY</h4>
-          <p style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 800, color: 'var(--color-accent-success)', margin: 'var(--space-2) 0' }}>
+
+        <div
+          className="glass-panel"
+          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
+        >
+          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
+            EARNED TODAY
+          </h4>
+          <p
+            style={{
+              fontSize: 'var(--font-size-3xl)',
+              fontWeight: 800,
+              color: 'var(--color-accent-success)',
+              margin: 'var(--space-2) 0'
+            }}
+          >
             +{todayEarned} pts
           </p>
         </div>
 
-        <div className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}>
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>SPENT TODAY</h4>
-          <p style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 800, color: 'var(--color-accent-danger)', margin: 'var(--space-2) 0' }}>
+        <div
+          className="glass-panel"
+          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
+        >
+          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
+            SPENT TODAY
+          </h4>
+          <p
+            style={{
+              fontSize: 'var(--font-size-3xl)',
+              fontWeight: 800,
+              color: 'var(--color-accent-danger)',
+              margin: 'var(--space-2) 0'
+            }}
+          >
             -{todaySpent} pts
           </p>
         </div>
 
-        <div className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}>
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>PENDING TASKS</h4>
-          <p style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 800, color: 'var(--color-accent-warning)', margin: 'var(--space-2) 0' }}>
+        <div
+          className="glass-panel"
+          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
+        >
+          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
+            PENDING TASKS
+          </h4>
+          <p
+            style={{
+              fontSize: 'var(--font-size-3xl)',
+              fontWeight: 800,
+              color: 'var(--color-accent-warning)',
+              margin: 'var(--space-2) 0'
+            }}
+          >
             {pendingTasks.length}
           </p>
         </div>
       </div>
 
       {/* Task Summary List */}
-      <div className="glass-panel" style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}>
-        <h3 style={{ marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>Pending Queue</h3>
+      <div
+        className="glass-panel"
+        style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}
+      >
+        <h3 style={{ marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>
+          Pending Queue
+        </h3>
         {pendingTasks.length === 0 ? (
-          <p style={{ color: 'var(--color-text-muted)' }}>No pending tasks left. Go take a break!</p>
+          <p style={{ color: 'var(--color-text-muted)' }}>
+            No pending tasks left. Go take a break!
+          </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {pendingTasks.slice(0, 4).map(task => (
-              <div key={task.id} style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                padding: 'var(--space-3) var(--space-4)',
-                background: 'var(--color-bg-secondary)',
-                borderRadius: 'var(--radius-md)'
-              }}>
+            {pendingTasks.slice(0, 4).map((task) => (
+              <div
+                key={task.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-3) var(--space-4)',
+                  background: 'var(--color-bg-secondary)',
+                  borderRadius: 'var(--radius-md)'
+                }}
+              >
                 <div>
                   <h4 style={{ fontSize: 'var(--font-size-sm)' }}>{task.title}</h4>
-                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>{task.category}</span>
+                  <span
+                    style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}
+                  >
+                    {task.category}
+                  </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <span style={{ color: 'var(--color-accent-success)', fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>+{task.pointsReward} XP</span>
+                  <span
+                    style={{
+                      color: 'var(--color-accent-success)',
+                      fontSize: 'var(--font-size-sm)',
+                      fontWeight: 600
+                    }}
+                  >
+                    +{task.pointsReward} XP
+                  </span>
                 </div>
               </div>
             ))}
@@ -317,9 +441,22 @@ export const TasksPage: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }} className="animate-fade">
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+      className="animate-fade"
+    >
       {/* Create Task Form */}
-      <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+      <form
+        onSubmit={handleSubmit}
+        className="glass-panel"
+        style={{
+          padding: 'var(--space-5)',
+          borderRadius: 'var(--radius-lg)',
+          display: 'flex',
+          gap: 'var(--space-3)',
+          flexWrap: 'wrap'
+        }}
+      >
         <input
           type="text"
           className="input-field"
@@ -328,55 +465,96 @@ export const TasksPage: React.FC = () => {
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
         />
-        <select className="input-field" style={{ width: '120px' }} value={category} onChange={e => setCategory(e.target.value)}>
+        <select
+          className="input-field"
+          style={{ width: '120px' }}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
           <option value="work">🖥️ Work</option>
           <option value="study">📚 Study</option>
           <option value="health">💪 Health</option>
           <option value="personal">🏠 Personal</option>
         </select>
-        <select className="input-field" style={{ width: '120px' }} value={difficulty} onChange={e => setDifficulty(e.target.value as any)}>
+        <select
+          className="input-field"
+          style={{ width: '120px' }}
+          value={difficulty}
+          onChange={(e) => setDifficulty(e.target.value as any)}
+        >
           <option value="easy">🟢 Easy</option>
           <option value="medium">🟡 Medium</option>
           <option value="hard">🟠 Hard</option>
           <option value="epic">🔴 Epic</option>
         </select>
-        <button type="submit" className="btn btn-primary">Commit Task</button>
+        <button type="submit" className="btn btn-primary">
+          Commit Task
+        </button>
       </form>
 
       {/* Task List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        {tasks.filter(t => t.status !== 'archived').map(task => (
-          <div key={task.id} className="glass-panel" style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: 'var(--space-4) var(--space-5)',
-            borderRadius: 'var(--radius-lg)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-              <input
-                type="checkbox"
-                checked={task.status === 'completed'}
-                disabled={task.status === 'completed'}
-                onChange={() => completeTask(task.id)}
-                style={{ width: '20px', height: '20px', cursor: 'pointer' }}
-              />
-              <div>
-                <h3 style={{
-                  fontSize: 'var(--font-size-base)',
-                  textDecoration: task.status === 'completed' ? 'line-through' : 'none',
-                  color: task.status === 'completed' ? 'var(--color-text-muted)' : 'var(--color-text-primary)'
-                }}>{task.title}</h3>
-                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>{task.category} • {task.difficulty}</span>
+        {tasks
+          .filter((t) => t.status !== 'archived')
+          .map((task) => (
+            <div
+              key={task.id}
+              className="glass-panel"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 'var(--space-4) var(--space-5)',
+                borderRadius: 'var(--radius-lg)'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                <input
+                  type="checkbox"
+                  checked={task.status === 'completed'}
+                  disabled={task.status === 'completed'}
+                  onChange={() => completeTask(task.id)}
+                  style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+                />
+                <div>
+                  <h3
+                    style={{
+                      fontSize: 'var(--font-size-base)',
+                      textDecoration: task.status === 'completed' ? 'line-through' : 'none',
+                      color:
+                        task.status === 'completed'
+                          ? 'var(--color-text-muted)'
+                          : 'var(--color-text-primary)'
+                    }}
+                  >
+                    {task.title}
+                  </h3>
+                  <span
+                    style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}
+                  >
+                    {task.category} • {task.difficulty}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
+                  +{task.pointsReward} pts
+                </span>
+                <button
+                  onClick={() => deleteTask(task.id)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '1.2rem'
+                  }}
+                >
+                  🗑️
+                </button>
               </div>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-              <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>+{task.pointsReward} pts</span>
-              <button onClick={() => deleteTask(task.id)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}>🗑️</button>
-            </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   )
@@ -392,7 +570,15 @@ import React, { useEffect, useState } from 'react'
 import { useAppStore } from '../../stores/appStore'
 
 export const AppsPage: React.FC = () => {
-  const { apps, runningSystemProcesses, fetchApps, addApp, removeApp, updateApp, scanRunningProcesses } = useAppStore()
+  const {
+    apps,
+    runningSystemProcesses,
+    fetchApps,
+    addApp,
+    removeApp,
+    updateApp,
+    scanRunningProcesses
+  } = useAppStore()
   const [name, setName] = useState('')
   const [procName, setProcName] = useState('')
   const [cost, setCost] = useState(1)
@@ -410,30 +596,97 @@ export const AppsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }} className="animate-fade">
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+      className="animate-fade"
+    >
       {/* Add App Form */}
-      <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-        <input type="text" className="input-field" style={{ flex: 1 }} placeholder="App Name (e.g. Chrome)" value={name} onChange={e => setName(e.target.value)} />
-        <input type="text" className="input-field" style={{ flex: 1 }} placeholder="Process Name (e.g. chrome.exe)" value={procName} onChange={e => setProcName(e.target.value)} />
-        <input type="number" className="input-field" style={{ width: '80px' }} min={1} value={cost} onChange={e => setCost(parseInt(e.target.value))} />
-        <button type="submit" className="btn btn-primary">Track App</button>
+      <form
+        onSubmit={handleSubmit}
+        className="glass-panel"
+        style={{
+          padding: 'var(--space-5)',
+          borderRadius: 'var(--radius-lg)',
+          display: 'flex',
+          gap: 'var(--space-3)',
+          flexWrap: 'wrap'
+        }}
+      >
+        <input
+          type="text"
+          className="input-field"
+          style={{ flex: 1 }}
+          placeholder="App Name (e.g. Chrome)"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <input
+          type="text"
+          className="input-field"
+          style={{ flex: 1 }}
+          placeholder="Process Name (e.g. chrome.exe)"
+          value={procName}
+          onChange={(e) => setProcName(e.target.value)}
+        />
+        <input
+          type="number"
+          className="input-field"
+          style={{ width: '80px' }}
+          min={1}
+          value={cost}
+          onChange={(e) => setCost(parseInt(e.target.value))}
+        />
+        <button type="submit" className="btn btn-primary">
+          Track App
+        </button>
       </form>
 
       {/* Monitored App Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 'var(--space-4)' }}>
-        {apps.map(app => (
-          <div key={app.id} className="glass-panel" style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+          gap: 'var(--space-4)'
+        }}
+      >
+        {apps.map((app) => (
+          <div
+            key={app.id}
+            className="glass-panel"
+            style={{
+              padding: 'var(--space-5)',
+              borderRadius: 'var(--radius-lg)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3>{app.name}</h3>
-                <code style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>{app.processName}</code>
+                <code style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  {app.processName}
+                </code>
               </div>
-              <button onClick={() => removeApp(app.id)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>✕</button>
+              <button
+                onClick={() => removeApp(app.id)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
             </div>
-            
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-sm)' }}>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 'var(--font-size-sm)'
+              }}
+            >
               <span>Deduction Rate:</span>
-              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger)' }}>{app.pointsPerMinute} pt/min</span>
+              <span style={{ fontWeight: 600, color: 'var(--color-accent-danger)' }}>
+                {app.pointsPerMinute} pt/min
+              </span>
             </div>
 
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
@@ -470,11 +723,25 @@ export const HistoryPage: React.FC = () => {
   }, [page])
 
   return (
-    <div className="glass-panel animate-fade" style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+    <div
+      className="glass-panel animate-fade"
+      style={{
+        padding: 'var(--space-6)',
+        borderRadius: 'var(--radius-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-4)'
+      }}
+    >
       <h3>Ledger Audit History</h3>
       <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
         <thead>
-          <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}>
+          <tr
+            style={{
+              borderBottom: '1px solid var(--color-border)',
+              color: 'var(--color-text-muted)'
+            }}
+          >
             <th style={{ padding: 'var(--space-3) 0' }}>Reason</th>
             <th>Type</th>
             <th>Value</th>
@@ -486,20 +753,45 @@ export const HistoryPage: React.FC = () => {
             <tr key={entry.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
               <td style={{ padding: 'var(--space-3) 0' }}>{entry.reason.replace('_', ' ')}</td>
               <td>{entry.amount > 0 ? '🏆 Earned' : '⏳ Spent'}</td>
-              <td style={{ color: entry.amount > 0 ? 'var(--color-accent-success)' : 'var(--color-accent-danger)', fontWeight: 600 }}>
+              <td
+                style={{
+                  color:
+                    entry.amount > 0 ? 'var(--color-accent-success)' : 'var(--color-accent-danger)',
+                  fontWeight: 600
+                }}
+              >
                 {entry.amount > 0 ? `+${entry.amount}` : entry.amount} pts
               </td>
-              <td style={{ color: 'var(--color-text-muted)' }}>{new Date(entry.createdAt).toLocaleString()}</td>
+              <td style={{ color: 'var(--color-text-muted)' }}>
+                {new Date(entry.createdAt).toLocaleString()}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
 
       {/* Pagination Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-4)', alignItems: 'center' }}>
-        <button disabled={page === 1} onClick={() => setPage(page - 1)} className="btn btn-ghost">Prev</button>
-        <span>Page {page} of {Math.max(1, Math.ceil(historyCount / 10))}</span>
-        <button disabled={page >= Math.ceil(historyCount / 10)} onClick={() => setPage(page + 1)} className="btn btn-ghost">Next</button>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: 'var(--space-4)',
+          alignItems: 'center'
+        }}
+      >
+        <button disabled={page === 1} onClick={() => setPage(page - 1)} className="btn btn-ghost">
+          Prev
+        </button>
+        <span>
+          Page {page} of {Math.max(1, Math.ceil(historyCount / 10))}
+        </span>
+        <button
+          disabled={page >= Math.ceil(historyCount / 10)}
+          onClick={() => setPage(page + 1)}
+          className="btn btn-ghost"
+        >
+          Next
+        </button>
       </div>
     </div>
   )
@@ -517,7 +809,7 @@ export const SettingsPage: React.FC = () => {
   const [warningThreshold, setWarningThreshold] = useState('5')
 
   useEffect(() => {
-    window.api.settings.get('blocker.warning_threshold_points').then(val => {
+    window.api.settings.get('blocker.warning_threshold_points').then((val) => {
       if (val) setWarningThreshold(val)
     })
   }, [])
@@ -528,20 +820,39 @@ export const SettingsPage: React.FC = () => {
   }
 
   return (
-    <div className="glass-panel animate-fade" style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)', maxWidth: '500px', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+    <div
+      className="glass-panel animate-fade"
+      style={{
+        padding: 'var(--space-6)',
+        borderRadius: 'var(--radius-lg)',
+        maxWidth: '500px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-4)'
+      }}
+    >
       <h3>System Settings</h3>
       <div>
-        <label style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+        <label
+          style={{
+            display: 'block',
+            marginBottom: 'var(--space-2)',
+            fontSize: 'var(--font-size-sm)',
+            color: 'var(--color-text-secondary)'
+          }}
+        >
           Low Points Warning Threshold (minutes):
         </label>
         <input
           type="number"
           className="input-field"
           value={warningThreshold}
-          onChange={e => setWarningThreshold(e.target.value)}
+          onChange={(e) => setWarningThreshold(e.target.value)}
         />
       </div>
-      <button onClick={handleSave} className="btn btn-primary">Save Configuration</button>
+      <button onClick={handleSave} className="btn btn-primary">
+        Save Configuration
+      </button>
     </div>
   )
 }

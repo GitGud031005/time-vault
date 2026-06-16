@@ -3,7 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 const api = {
   // Tasks
   tasks: {
-    getAll: (filters?: { status?: string; category?: string }) => 
+    getAll: (filters?: { status?: string; category?: string }) =>
       ipcRenderer.invoke('tasks:getAll', filters),
     create: (data: any) => ipcRenderer.invoke('tasks:create', data),
     update: (id: string, data: any) => ipcRenderer.invoke('tasks:update', id, data),
@@ -14,7 +14,7 @@ const api = {
   // Points
   points: {
     getBalance: () => ipcRenderer.invoke('points:getBalance'),
-    getHistory: (page: number, limit: number) => 
+    getHistory: (page: number, limit: number) =>
       ipcRenderer.invoke('points:getHistory', page, limit),
     getTodaySummary: () => ipcRenderer.invoke('points:getTodaySummary')
   },
@@ -63,12 +63,18 @@ const api = {
 
   // Real-time Event Subscriptions
   on: (channel: string, callback: (...args: any[]) => void) => {
-    const allowed = ['points:updated', 'app:blocked', 'monitor:status', 'loans:updated', 'apps:installedUpdated']
+    const allowed = [
+      'points:updated',
+      'app:blocked',
+      'monitor:status',
+      'loans:updated',
+      'apps:installedUpdated'
+    ]
     if (allowed.includes(channel)) {
       ipcRenderer.on(channel, (_event, ...args) => callback(...args))
     }
   },
-  
+
   removeListener: (channel: string) => {
     ipcRenderer.removeAllListeners(channel)
   }

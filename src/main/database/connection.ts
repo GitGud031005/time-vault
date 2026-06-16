@@ -49,11 +49,21 @@ function initializeTables(sqlite: Database.Database) {
     -- These are wrapped by javascript catch in the actual code if needed, but sqlite exec can be split
   `)
 
-  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_type TEXT;`) } catch (e) {}
-  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_path TEXT;`) } catch (e) {}
-  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_notes TEXT;`) } catch (e) {}
-  try { sqlite.exec(`ALTER TABLE tasks ADD COLUMN definition_of_done TEXT;`) } catch (e) {}
-  try { sqlite.exec(`ALTER TABLE installed_apps_cache ADD COLUMN icon TEXT;`) } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_type TEXT;`)
+  } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_path TEXT;`)
+  } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE tasks ADD COLUMN evidence_notes TEXT;`)
+  } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE tasks ADD COLUMN definition_of_done TEXT;`)
+  } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE installed_apps_cache ADD COLUMN icon TEXT;`)
+  } catch (e) {}
 
   sqlite.exec(`
 

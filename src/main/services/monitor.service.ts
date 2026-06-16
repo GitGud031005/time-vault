@@ -26,7 +26,7 @@ export class MonitorService {
   private usageService: UsageService
   private taskService: TaskService
   private loanService: LoanService
-  
+
   private timer: NodeJS.Timeout | null = null
   private activeSessions = new Map<string, ActiveSession>()
   private rendererWebContents: WebContents | null = null
@@ -75,7 +75,7 @@ export class MonitorService {
   private async tick() {
     // 0. Check task deadlines and deduct penalties
     const expiredCount = this.taskService.checkDeadlines()
-    
+
     // 0.1 Accrue interest for active loans
     const accruedInterest = this.loanService.accrueInterest()
 
@@ -89,7 +89,7 @@ export class MonitorService {
 
     // 1. Fetch running system processes
     const running = await getRunningProcesses()
-    const runningNames = new Set(running.map(p => p.name))
+    const runningNames = new Set(running.map((p) => p.name))
 
     // 2. Fetch monitored targets
     const monitoredList = this.db
@@ -127,16 +127,12 @@ export class MonitorService {
           const session = this.activeSessions.get(app.processName)!
           session.pointsPerMinute = app.pointsPerMinute || 1
           const elapsedMs = Date.now() - session.lastPointDeduction
-          
+
           if (elapsedMs >= 60000) {
             const minutes = Math.floor(elapsedMs / 60000)
             const cost = minutes * session.pointsPerMinute
 
-            const debited = this.pointsService.spendPoints(
-              cost,
-              'app_usage',
-              session.appId
-            )
+            const debited = this.pointsService.spendPoints(cost, 'app_usage', session.appId)
 
             if (!debited) {
               // Points dry. Trigger block immediately.
@@ -181,7 +177,11 @@ export class MonitorService {
     if (!lastClaim) {
       this.db.insert(settings).values({ key: 'points.last_daily_reward_date', value: today }).run()
     } else {
-      this.db.update(settings).set({ value: today }).where(eq(settings.key, 'points.last_daily_reward_date')).run()
+      this.db
+        .update(settings)
+        .set({ value: today })
+        .where(eq(settings.key, 'points.last_daily_reward_date'))
+        .run()
     }
 
     this.pointsService.earnPoints(30, 'daily_reward')

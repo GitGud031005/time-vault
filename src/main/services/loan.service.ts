@@ -17,13 +17,17 @@ export class LoanService {
 
   takeLoan(amount: number) {
     if (amount <= 0) throw new Error('Loan amount must be positive')
-    
+
     // Create loan record
-    const newLoan = this.db.insert(loans).values({
-      principal: amount,
-      interest: 0,
-      status: 'active'
-    }).returning().get()
+    const newLoan = this.db
+      .insert(loans)
+      .values({
+        principal: amount,
+        interest: 0,
+        status: 'active'
+      })
+      .returning()
+      .get()
 
     // Add points to ledger
     this.pointsService.earnPoints(amount, 'loan_taken', newLoan.id)
@@ -39,9 +43,9 @@ export class LoanService {
 
     const totalDue = loan.principal + loan.interest
     if (payAmount <= 0) throw new Error('Payment amount must be positive')
-    
+
     const actualPayment = Math.min(payAmount, totalDue)
-    
+
     // Deduct points from user ledger (force allowed to go negative if necessary, but UI enforces checking)
     this.pointsService.spendPoints(actualPayment, 'loan_repayment', loanId, true)
 
@@ -57,11 +61,16 @@ export class LoanService {
     }
 
     const isPaid = newPrincipal === 0 && newInterest === 0
-    const updated = this.db.update(loans).set({
-      principal: newPrincipal,
-      interest: newInterest,
-      status: isPaid ? 'paid' : 'active'
-    }).where(eq(loans.id, loanId)).returning().get()
+    const updated = this.db
+      .update(loans)
+      .set({
+        principal: newPrincipal,
+        interest: newInterest,
+        status: isPaid ? 'paid' : 'active'
+      })
+      .where(eq(loans.id, loanId))
+      .returning()
+      .get()
 
     return updated
   }
@@ -72,7 +81,11 @@ export class LoanService {
     let interestAccruedTotal = 0
 
     for (const loan of active) {
-      const lastAppliedDateStr = (loan.lastInterestAppliedAt || loan.createdAt || new Date().toISOString()).split('T')[0]
+      const lastAppliedDateStr = (
+        loan.lastInterestAppliedAt ||
+        loan.createdAt ||
+        new Date().toISOString()
+      ).split('T')[0]
       const nowDateStr = now.toISOString().split('T')[0]
 
       if (nowDateStr !== lastAppliedDateStr) {
@@ -83,14 +96,18 @@ export class LoanService {
         const diffDays = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)))
 
         // 10% daily interest, minimum 1 point per day
-        const dailyInterestRate = 0.10
+        const dailyInterestRate = 0.1
         const calculatedDailyInterest = Math.max(1, Math.round(loan.principal * dailyInterestRate))
         const totalInterestToAdd = calculatedDailyInterest * diffDays
 
-        this.db.update(loans).set({
-          interest: loan.interest + totalInterestToAdd,
-          lastInterestAppliedAt: now.toISOString()
-        }).where(eq(loans.id, loan.id)).run()
+        this.db
+          .update(loans)
+          .set({
+            interest: loan.interest + totalInterestToAdd,
+            lastInterestAppliedAt: now.toISOString()
+          })
+          .where(eq(loans.id, loan.id))
+          .run()
 
         interestAccruedTotal += totalInterestToAdd
       }

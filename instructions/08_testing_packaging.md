@@ -32,10 +32,20 @@ import { PointsService } from '../points.service'
 // Mock connection logic
 vi.mock('../../database/connection', () => {
   const runMock = vi.fn().mockReturnValue({ changes: 1 })
-  const getMock = vi.fn().mockReturnValue({ id: '1', title: 'Test Task', status: 'pending', pointsReward: 10 })
+  const getMock = vi
+    .fn()
+    .mockReturnValue({ id: '1', title: 'Test Task', status: 'pending', pointsReward: 10 })
   const returningMock = vi.fn().mockReturnValue({ get: getMock })
   const valuesMock = vi.fn().mockReturnValue({ returning: returningMock, run: runMock })
-  const updateMock = vi.fn().mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ returning: returningMock, run: runMock }) }) })
+  const updateMock = vi
+    .fn()
+    .mockReturnValue({
+      set: vi
+        .fn()
+        .mockReturnValue({
+          where: vi.fn().mockReturnValue({ returning: returningMock, run: runMock })
+        })
+    })
 
   return {
     getDatabase: () => ({
@@ -93,7 +103,7 @@ export function createTray(mainWindow: BrowserWindow) {
   // Create simple icon path or fetch default
   const icon = nativeImage.createEmpty() // Replace with native image path from resources if available
   tray = new Tray(icon)
-  
+
   const contextMenu = Menu.buildFromTemplate([
     {
       label: 'Open Time Vault',

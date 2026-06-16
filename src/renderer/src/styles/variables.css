@@ -8,13 +8,13 @@
   --color-bg-glass: rgba(255, 255, 255, 0.02);
 
   /* Accent Colors */
-  --color-accent-primary: #6366f1;      /* Indigo */
+  --color-accent-primary: #6366f1; /* Indigo */
   --color-accent-primary-light: #818cf8;
-  --color-accent-secondary: #8b5cf6;    /* Violet */
-  --color-accent-success: #10b981;      /* Emerald */
-  --color-accent-warning: #f59e0b;      /* Amber */
-  --color-accent-danger: #ef4444;       /* Red */
-  --color-accent-info: #3b82f6;         /* Blue */
+  --color-accent-secondary: #8b5cf6; /* Violet */
+  --color-accent-success: #10b981; /* Emerald */
+  --color-accent-warning: #f59e0b; /* Amber */
+  --color-accent-danger: #ef4444; /* Red */
+  --color-accent-info: #3b82f6; /* Blue */
 
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);

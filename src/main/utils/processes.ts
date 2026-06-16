@@ -17,10 +17,10 @@ export async function getRunningProcesses(): Promise<SystemProcess[]> {
     const cmd = `powershell -NoProfile -Command "Get-Process | Select-Object Name, Id | ConvertTo-Json"`
     const { stdout } = await execAsync(cmd, { timeout: 4000 })
     if (!stdout.trim()) return []
-    
+
     const parsed = JSON.parse(stdout)
     const list = Array.isArray(parsed) ? parsed : [parsed]
-    
+
     return list
       .filter((p: any) => p && p.Name)
       .map((p: any) => ({

@@ -19,13 +19,13 @@ Create `src/renderer/src/styles/variables.css` to define colors, typography, spa
   --color-bg-glass: rgba(255, 255, 255, 0.02);
 
   /* Accent Colors */
-  --color-accent-primary: #6366f1;      /* Indigo */
+  --color-accent-primary: #6366f1; /* Indigo */
   --color-accent-primary-light: #818cf8;
-  --color-accent-secondary: #8b5cf6;    /* Violet */
-  --color-accent-success: #10b981;      /* Emerald */
-  --color-accent-warning: #f59e0b;      /* Amber */
-  --color-accent-danger: #ef4444;       /* Red */
-  --color-accent-info: #3b82f6;         /* Blue */
+  --color-accent-secondary: #8b5cf6; /* Violet */
+  --color-accent-success: #10b981; /* Emerald */
+  --color-accent-warning: #f59e0b; /* Amber */
+  --color-accent-danger: #ef4444; /* Red */
+  --color-accent-info: #3b82f6; /* Blue */
 
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
@@ -91,45 +91,91 @@ Create `src/renderer/src/styles/animations.css` to control transition physics.
 
 ```css
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
 
 @keyframes pulseBorder {
-  0%, 100% { border-color: var(--color-border); }
-  50% { border-color: var(--color-accent-primary); }
+  0%,
+  100% {
+    border-color: var(--color-border);
+  }
+  50% {
+    border-color: var(--color-accent-primary);
+  }
 }
 
 /* Entry Animation Classes */
-.animate-fade { animation: fadeIn var(--transition-base) forwards; }
-.animate-slide-up { animation: slideUp var(--transition-base) forwards; }
-.animate-scale-in { animation: scaleIn var(--transition-base) forwards; }
-.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-fade {
+  animation: fadeIn var(--transition-base) forwards;
+}
+.animate-slide-up {
+  animation: slideUp var(--transition-base) forwards;
+}
+.animate-scale-in {
+  animation: scaleIn var(--transition-base) forwards;
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
 
 /* Stagger List Entries */
-.stagger-1 { animation-delay: 0.05s; }
-.stagger-2 { animation-delay: 0.1s; }
-.stagger-3 { animation-delay: 0.15s; }
+.stagger-1 {
+  animation-delay: 0.05s;
+}
+.stagger-2 {
+  animation-delay: 0.1s;
+}
+.stagger-3 {
+  animation-delay: 0.15s;
+}
 ```
 
 ---
@@ -143,13 +189,17 @@ Create `src/renderer/src/styles/index.css`. This imports design variables, sets 
 @import './variables.css';
 @import './animations.css';
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
   width: 100%;
   overflow: hidden;

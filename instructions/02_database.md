@@ -14,7 +14,9 @@ import { sql } from 'drizzle-orm'
 
 // Tasks Table
 export const tasks = sqliteTable('tasks', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   title: text('title').notNull(),
   description: text('description').default(''),
   category: text('category').default('general'), // 'work', 'study', 'health', 'personal', 'general'
@@ -30,7 +32,9 @@ export const tasks = sqliteTable('tasks', {
 
 // Time Points Ledger Table
 export const timePointsLedger = sqliteTable('time_points_ledger', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   amount: integer('amount').notNull(), // Positive for earned, negative for spent
   reason: text('reason').notNull(), // 'task_completed', 'app_usage', 'bonus', 'manual_adjust'
   referenceId: text('reference_id'), // Associated task_id or app_id
@@ -39,7 +43,9 @@ export const timePointsLedger = sqliteTable('time_points_ledger', {
 
 // Monitored Apps Table
 export const monitoredApps = sqliteTable('monitored_apps', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   name: text('name').notNull(),
   processName: text('process_name').notNull().unique(), // e.g., 'chrome.exe', 'discord.exe'
   category: text('category').default('entertainment'), // 'entertainment', 'social', 'gaming', 'other'
@@ -53,9 +59,15 @@ export const monitoredApps = sqliteTable('monitored_apps', {
 
 // Usage Logs Table
 export const usageLogs = sqliteTable('usage_logs', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  appId: text('app_id').notNull().references(() => monitoredApps.id, { onDelete: 'cascade' }),
-  startedAt: text('started_at').default(sql`(datetime('now'))`).notNull(),
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  appId: text('app_id')
+    .notNull()
+    .references(() => monitoredApps.id, { onDelete: 'cascade' }),
+  startedAt: text('started_at')
+    .default(sql`(datetime('now'))`)
+    .notNull(),
   endedAt: text('ended_at'),
   durationSeconds: integer('duration_seconds').default(0),
   pointsSpent: integer('points_spent').default(0)
@@ -188,11 +200,13 @@ export async function seedDefaults() {
   // Award initial starting balance if ledger is empty
   const ledgerCount = db.select({ id: timePointsLedger.id }).from(timePointsLedger).limit(1).all()
   if (ledgerCount.length === 0) {
-    db.insert(timePointsLedger).values({
-      amount: 30,
-      reason: 'bonus',
-      referenceId: 'initial_signup'
-    }).run()
+    db.insert(timePointsLedger)
+      .values({
+        amount: 30,
+        reason: 'bonus',
+        referenceId: 'initial_signup'
+      })
+      .run()
   }
 }
 ```

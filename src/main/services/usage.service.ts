@@ -6,10 +6,14 @@ export class UsageService {
   private db = getDatabase()
 
   startSession(appId: string): string {
-    const log = this.db.insert(usageLogs).values({
-      appId,
-      startedAt: new Date().toISOString()
-    }).returning().get()
+    const log = this.db
+      .insert(usageLogs)
+      .values({
+        appId,
+        startedAt: new Date().toISOString()
+      })
+      .returning()
+      .get()
     return log.id
   }
 

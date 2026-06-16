@@ -7,7 +7,10 @@ interface TaskState {
   fetchTasks: (filters?: { status?: string; category?: string }) => Promise<void>
   createTask: (title: string, data: Partial<Task>) => Promise<void>
   updateTask: (id: string, data: Partial<Task>) => Promise<void>
-  completeTask: (id: string, evidence?: { type: string; path?: string; notes?: string }) => Promise<number> // Returns points earned
+  completeTask: (
+    id: string,
+    evidence?: { type: string; path?: string; notes?: string }
+  ) => Promise<number> // Returns points earned
   deleteTask: (id: string) => Promise<void>
 }
 

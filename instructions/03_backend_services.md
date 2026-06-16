@@ -28,10 +28,10 @@ export async function getRunningProcesses(): Promise<SystemProcess[]> {
     const cmd = `powershell -NoProfile -Command "Get-Process | Select-Object Name, Id | ConvertTo-Json"`
     const { stdout } = await execAsync(cmd, { timeout: 4000 })
     if (!stdout.trim()) return []
-    
+
     const parsed = JSON.parse(stdout)
     const list = Array.isArray(parsed) ? parsed : [parsed]
-    
+
     return list
       .filter((p: any) => p && p.Name)
       .map((p: any) => ({
@@ -84,11 +84,14 @@ export class PointsService {
 
   earnPoints(amount: number, reason: string, referenceId?: string): void {
     if (amount <= 0) return
-    this.db.insert(timePointsLedger).values({
-      amount,
-      reason,
-      referenceId
-    }).run()
+    this.db
+      .insert(timePointsLedger)
+      .values({
+        amount,
+        reason,
+        referenceId
+      })
+      .run()
   }
 
   spendPoints(amount: number, reason: string, referenceId?: string): boolean {
@@ -96,11 +99,14 @@ export class PointsService {
     const current = this.getBalance()
     if (current < amount) return false
 
-    this.db.insert(timePointsLedger).values({
-      amount: -amount,
-      reason,
-      referenceId
-    }).run()
+    this.db
+      .insert(timePointsLedger)
+      .values({
+        amount: -amount,
+        reason,
+        referenceId
+      })
+      .run()
     return true
   }
 
@@ -201,17 +207,21 @@ export class TaskService {
     const difficulty = data.difficulty || 'medium'
     const pointsReward = difficultyRewards[difficulty]
 
-    return this.db.insert(tasks).values({
-      title: data.title,
-      description: data.description || '',
-      category: data.category || 'general',
-      difficulty,
-      pointsReward,
-      isPermanent: data.isPermanent ? 1 : 0,
-      recurrence: data.recurrence || null,
-      status: 'pending',
-      dueDate: data.dueDate || null
-    }).returning().get()
+    return this.db
+      .insert(tasks)
+      .values({
+        title: data.title,
+        description: data.description || '',
+        category: data.category || 'general',
+        difficulty,
+        pointsReward,
+        isPermanent: data.isPermanent ? 1 : 0,
+        recurrence: data.recurrence || null,
+        status: 'pending',
+        dueDate: data.dueDate || null
+      })
+      .returning()
+      .get()
   }
 
   updateTask(id: string, data: any) {
@@ -243,7 +253,7 @@ export class TaskService {
   deleteTask(id: string): boolean {
     const task = this.db.select().from(tasks).where(eq(tasks.id, id)).get()
     if (!task) return false
-    
+
     // Prevent deletion of permanent tasks directly
     if (task.isPermanent) {
       this.db.update(tasks).set({ status: 'archived' }).where(eq(tasks.id, id)).run()
@@ -270,9 +280,13 @@ export class TaskService {
       if (t.recurrence === 'daily') {
         shouldReset = true // Simplification: reset every day
       }
-      
+
       if (shouldReset) {
-        this.db.update(tasks).set({ status: 'pending', completedAt: null }).where(eq(tasks.id, t.id)).run()
+        this.db
+          .update(tasks)
+          .set({ status: 'pending', completedAt: null })
+          .where(eq(tasks.id, t.id))
+          .run()
         resetCount++
       }
     }
@@ -334,10 +348,14 @@ export class UsageService {
   private db = getDatabase()
 
   startSession(appId: string): string {
-    const log = this.db.insert(usageLogs).values({
-      appId,
-      startedAt: new Date().toISOString()
-    }).returning().get()
+    const log = this.db
+      .insert(usageLogs)
+      .values({
+        appId,
+        startedAt: new Date().toISOString()
+      })
+      .returning()
+      .get()
     return log.id
   }
 
@@ -407,7 +425,7 @@ export class MonitorService {
   private pointsService: PointsService
   private blockerService: BlockerService
   private usageService: UsageService
-  
+
   private timer: NodeJS.Timeout | null = null
   private activeSessions = new Map<string, ActiveSession>()
   private rendererWebContents: WebContents | null = null
@@ -452,7 +470,7 @@ export class MonitorService {
   private async tick() {
     // 1. Fetch running system processes
     const running = await getRunningProcesses()
-    const runningNames = new Set(running.map(p => p.name))
+    const runningNames = new Set(running.map((p) => p.name))
 
     // 2. Fetch monitored targets
     const monitoredList = this.db
@@ -489,16 +507,12 @@ export class MonitorService {
           // Accumulate point deductions per minute
           const session = this.activeSessions.get(app.processName)!
           const elapsedMs = Date.now() - session.lastPointDeduction
-          
+
           if (elapsedMs >= 60000) {
             const minutes = Math.floor(elapsedMs / 60000)
             const cost = minutes * session.pointsPerMinute
 
-            const debited = this.pointsService.spendPoints(
-              cost,
-              'app_usage',
-              session.appId
-            )
+            const debited = this.pointsService.spendPoints(cost, 'app_usage', session.appId)
 
             if (!debited) {
               // Points dry. Trigger block immediately.

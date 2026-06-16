@@ -15,11 +15,16 @@ export const HistoryPage: React.FC = () => {
 
   const formatReason = (reason: string) => {
     switch (reason) {
-      case 'task_completed': return language === 'en' ? 'Task Completed' : 'Nhiệm Vụ Hoàn Thành'
-      case 'app_usage': return language === 'en' ? 'App Usage' : 'Thời Gian Dùng Ứng Dụng'
-      case 'bonus': return language === 'en' ? 'Bonus Balance' : 'Điểm Thưởng Khởi Đầu'
-      case 'manual_adjust': return language === 'en' ? 'Manual Adjustment' : 'Điều Chỉnh Thủ Công'
-      default: return reason.replace('_', ' ')
+      case 'task_completed':
+        return language === 'en' ? 'Task Completed' : 'Nhiệm Vụ Hoàn Thành'
+      case 'app_usage':
+        return language === 'en' ? 'App Usage' : 'Thời Gian Dùng Ứng Dụng'
+      case 'bonus':
+        return language === 'en' ? 'Bonus Balance' : 'Điểm Thưởng Khởi Đầu'
+      case 'manual_adjust':
+        return language === 'en' ? 'Manual Adjustment' : 'Điều Chỉnh Thủ Công'
+      default:
+        return reason.replace('_', ' ')
     }
   }
 
@@ -29,11 +34,25 @@ export const HistoryPage: React.FC = () => {
   }
 
   return (
-    <div className="glass-panel animate-fade" style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+    <div
+      className="glass-panel animate-fade"
+      style={{
+        padding: 'var(--space-6)',
+        borderRadius: 'var(--radius-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-4)'
+      }}
+    >
       <h3>{t.ledgerHistory}</h3>
       <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
         <thead>
-          <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}>
+          <tr
+            style={{
+              borderBottom: '1px solid var(--color-border)',
+              color: 'var(--color-text-muted)'
+            }}
+          >
             <th style={{ padding: 'var(--space-3) 0' }}>{t.tableReason}</th>
             <th>{t.tableType}</th>
             <th>{t.tableValue}</th>
@@ -45,20 +64,43 @@ export const HistoryPage: React.FC = () => {
             <tr key={entry.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
               <td style={{ padding: 'var(--space-3) 0' }}>{formatReason(entry.reason)}</td>
               <td>{entry.amount > 0 ? t.typeEarned : t.typeSpent}</td>
-              <td style={{ color: entry.amount > 0 ? 'var(--color-accent-success)' : 'var(--color-accent-danger)', fontWeight: 600 }}>
+              <td
+                style={{
+                  color:
+                    entry.amount > 0 ? 'var(--color-accent-success)' : 'var(--color-accent-danger)',
+                  fontWeight: 600
+                }}
+              >
                 {entry.amount > 0 ? `+${entry.amount}` : entry.amount} {t.points}
               </td>
-              <td style={{ color: 'var(--color-text-muted)' }}>{new Date(entry.createdAt).toLocaleString()}</td>
+              <td style={{ color: 'var(--color-text-muted)' }}>
+                {new Date(entry.createdAt).toLocaleString()}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
 
       {/* Pagination Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-4)', alignItems: 'center' }}>
-        <button disabled={page === 1} onClick={() => setPage(page - 1)} className="btn btn-ghost">{t.prev}</button>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: 'var(--space-4)',
+          alignItems: 'center'
+        }}
+      >
+        <button disabled={page === 1} onClick={() => setPage(page - 1)} className="btn btn-ghost">
+          {t.prev}
+        </button>
         <span>{getPageInfo()}</span>
-        <button disabled={page >= Math.ceil(historyCount / 10)} onClick={() => setPage(page + 1)} className="btn btn-ghost">{t.next}</button>
+        <button
+          disabled={page >= Math.ceil(historyCount / 10)}
+          onClick={() => setPage(page + 1)}
+          className="btn btn-ghost"
+        >
+          {t.next}
+        </button>
       </div>
     </div>
   )

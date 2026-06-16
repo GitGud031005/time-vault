@@ -15,11 +15,14 @@ export class PointsService {
 
   earnPoints(amount: number, reason: string, referenceId?: string): void {
     if (amount <= 0) return
-    this.db.insert(timePointsLedger).values({
-      amount,
-      reason,
-      referenceId
-    }).run()
+    this.db
+      .insert(timePointsLedger)
+      .values({
+        amount,
+        reason,
+        referenceId
+      })
+      .run()
   }
 
   spendPoints(amount: number, reason: string, referenceId?: string, force = false): boolean {
@@ -27,11 +30,14 @@ export class PointsService {
     const current = this.getBalance()
     if (!force && current < amount) return false
 
-    this.db.insert(timePointsLedger).values({
-      amount: -amount,
-      reason,
-      referenceId
-    }).run()
+    this.db
+      .insert(timePointsLedger)
+      .values({
+        amount: -amount,
+        reason,
+        referenceId
+      })
+      .run()
     return true
   }
 

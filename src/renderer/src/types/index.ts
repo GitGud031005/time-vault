@@ -47,7 +47,10 @@ declare global {
         getAll: (filters?: { status?: string; category?: string }) => Promise<Task[]>
         create: (data: any) => Promise<Task>
         update: (id: string, data: any) => Promise<Task>
-        complete: (id: string, evidence?: { type: string; path?: string; notes?: string }) => Promise<{ task: Task; pointsEarned: number }>
+        complete: (
+          id: string,
+          evidence?: { type: string; path?: string; notes?: string }
+        ) => Promise<{ task: Task; pointsEarned: number }>
         delete: (id: string) => Promise<boolean>
       }
       points: {

@@ -41,13 +41,15 @@ export const translations = {
     statusPending: '⏳ Pending',
     statusCompleted: '🟢 Completed',
     confirmTaskTitle: 'Confirm Task Commitment',
-    confirmTaskMessage: 'Every task committed to the vault is permanent and cannot be deleted. Are you sure you want to proceed?',
+    confirmTaskMessage:
+      'Every task committed to the vault is permanent and cannot be deleted. Are you sure you want to proceed?',
     confirmYes: 'Yes, Commit',
     confirmNo: 'Cancel',
     dodLabel: 'Definition of Done (Required):',
     dodPlaceholder: 'Describe what makes this task complete (e.g. write tests, update docs)...',
     dodConfirmLabel: 'I confirm that the Definition of Done has been met:',
-    
+    specificDateRequired: 'Please select a specific date and time for the deadline.',
+
     // Work Evidence
     evidenceModalTitle: 'Submit Work Evidence',
     evidenceModalDesc: 'Please provide proof of completion to claim your points reward.',
@@ -99,7 +101,7 @@ export const translations = {
     langEn: 'English',
     langVi: 'Tiếng Việt',
     settingsSaved: 'Settings saved successfully!',
-    
+
     // Loans
     loanTitle: 'Time Points Loan Center',
     loanActiveList: 'Active Loans',
@@ -109,11 +111,13 @@ export const translations = {
     loanInterest: 'Interest',
     loanSelectAmount: 'Select Loan Amount:',
     loanConfirmTakeTitle: 'Confirm Loan Request',
-    loanConfirmTakeDesc: 'Taking a loan will immediately credit your vault, but interest will accumulate at 10% daily until paid back in full.',
+    loanConfirmTakeDesc:
+      'Taking a loan will immediately credit your vault, but interest will accumulate at 10% daily until paid back in full.',
     loanRepayTitle: 'Repay Loan',
     loanRepayDesc: 'Enter the amount you wish to repay towards this loan:',
     loanRepayAmountLabel: 'Amount to pay (pts):',
-    loanNegativeWarning: 'Your vault balance is negative! Earn points or request a loan to re-enable app access.'
+    loanNegativeWarning:
+      'Your vault balance is negative! Earn points or request a loan to re-enable app access.'
   },
   vi: {
     // Navigation
@@ -157,13 +161,16 @@ export const translations = {
     statusPending: '⏳ Đang đợi',
     statusCompleted: '🟢 Hoàn thành',
     confirmTaskTitle: 'Xác Nhận Khai Báo',
-    confirmTaskMessage: 'Mọi nhiệm vụ khi khai báo vào kho sẽ là vĩnh viễn và không thể xóa bỏ. Bạn có chắc muốn tiếp tục?',
+    confirmTaskMessage:
+      'Mọi nhiệm vụ khi khai báo vào kho sẽ là vĩnh viễn và không thể xóa bỏ. Bạn có chắc muốn tiếp tục?',
     confirmYes: 'Đồng ý',
     confirmNo: 'Hủy bỏ',
     dodLabel: 'Định nghĩa Hoàn thành (Bắt buộc):',
-    dodPlaceholder: 'Mô tả những điều cần làm để hoàn thành nhiệm vụ (vd: viết tài liệu, chạy thử)...',
+    dodPlaceholder:
+      'Mô tả những điều cần làm để hoàn thành nhiệm vụ (vd: viết tài liệu, chạy thử)...',
     dodConfirmLabel: 'Tôi xác nhận đã đáp ứng Định nghĩa Hoàn thành:',
-    
+    specificDateRequired: 'Vui lòng chọn ngày và giờ cụ thể cho hạn chót.',
+
     // Work Evidence
     evidenceModalTitle: 'Nộp Minh Chứng Hoàn Thành',
     evidenceModalDesc: 'Vui lòng cung cấp bằng chứng hoàn thành để nhận điểm thưởng.',
@@ -225,11 +232,13 @@ export const translations = {
     loanInterest: 'Lãi tích lũy',
     loanSelectAmount: 'Chọn số lượng vay:',
     loanConfirmTakeTitle: 'Xác Nhận Vay Điểm',
-    loanConfirmTakeDesc: 'Khoản vay sẽ lập tức cộng điểm vào kho của bạn, nhưng lãi suất 10% mỗi ngày sẽ tích lũy cho đến khi được thanh toán đầy đủ.',
+    loanConfirmTakeDesc:
+      'Khoản vay sẽ lập tức cộng điểm vào kho của bạn, nhưng lãi suất 10% mỗi ngày sẽ tích lũy cho đến khi được thanh toán đầy đủ.',
     loanRepayTitle: 'Thanh Toán Khoản Vay',
     loanRepayDesc: 'Nhập số điểm bạn muốn thanh toán cho khoản vay này:',
     loanRepayAmountLabel: 'Số điểm thanh toán:',
-    loanNegativeWarning: 'Số dư tài khoản của bạn đang âm! Vui lòng hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục truy cập ứng dụng.'
+    loanNegativeWarning:
+      'Số dư tài khoản của bạn đang âm! Vui lòng hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục truy cập ứng dụng.'
   }
 }
 

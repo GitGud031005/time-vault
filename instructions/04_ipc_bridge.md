@@ -14,7 +14,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 const api = {
   // Tasks
   tasks: {
-    getAll: (filters?: { status?: string; category?: string }) => 
+    getAll: (filters?: { status?: string; category?: string }) =>
       ipcRenderer.invoke('tasks:getAll', filters),
     create: (data: any) => ipcRenderer.invoke('tasks:create', data),
     update: (id: string, data: any) => ipcRenderer.invoke('tasks:update', id, data),
@@ -25,7 +25,7 @@ const api = {
   // Points
   points: {
     getBalance: () => ipcRenderer.invoke('points:getBalance'),
-    getHistory: (page: number, limit: number) => 
+    getHistory: (page: number, limit: number) =>
       ipcRenderer.invoke('points:getHistory', page, limit),
     getTodaySummary: () => ipcRenderer.invoke('points:getTodaySummary')
   },
@@ -66,7 +66,7 @@ const api = {
       ipcRenderer.on(channel, (_event, ...args) => callback(...args))
     }
   },
-  
+
   removeListener: (channel: string) => {
     ipcRenderer.removeAllListeners(channel)
   }
@@ -126,13 +126,17 @@ export function registerAppHandlers() {
   })
 
   ipcMain.handle('apps:add', (_e, data) => {
-    return db.insert(monitoredApps).values({
-      name: data.name,
-      processName: data.processName.toLowerCase(),
-      category: data.category || 'entertainment',
-      pointsPerMinute: data.pointsPerMinute || 1,
-      dailyThreshold: data.dailyThreshold || 60
-    }).returning().get()
+    return db
+      .insert(monitoredApps)
+      .values({
+        name: data.name,
+        processName: data.processName.toLowerCase(),
+        category: data.category || 'entertainment',
+        pointsPerMinute: data.pointsPerMinute || 1,
+        dailyThreshold: data.dailyThreshold || 60
+      })
+      .returning()
+      .get()
   })
 
   ipcMain.handle('apps:update', (_e, id, data) => {

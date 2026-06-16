@@ -245,7 +245,7 @@ interface UiState {
   isSidebarCollapsed: boolean
   isCreateTaskOpen: boolean
   isAddAppOpen: boolean
-  
+
   navigate: (page: AppPages) => void
   toggleSidebar: () => void
   setCreateTaskOpen: (open: boolean) => void

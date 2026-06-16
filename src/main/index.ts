@@ -67,7 +67,7 @@ function createWindow(): void {
 function createTray(): void {
   const icon = nativeImage.createEmpty() // Standard fallback; can be populated with resources/icon.png if exists
   tray = new Tray(icon)
-  
+
   const contextMenu = Menu.buildFromTemplate([
     {
       label: 'Open Time Vault',
@@ -106,7 +106,13 @@ app.whenReady().then(async () => {
   const blockerService = new BlockerService()
   const usageService = new UsageService()
   const loanService = new LoanService(pointsService)
-  monitorService = new MonitorService(pointsService, blockerService, usageService, taskService, loanService)
+  monitorService = new MonitorService(
+    pointsService,
+    blockerService,
+    usageService,
+    taskService,
+    loanService
+  )
 
   // Register Handler Bridges
   registerTaskHandlers(taskService)
@@ -134,7 +140,10 @@ app.whenReady().then(async () => {
     return shell.openPath(path)
   })
   ipcMain.handle('shell:openExternal', (_e, url) => {
-    return shell.openExternal(url).then(() => true).catch(() => false)
+    return shell
+      .openExternal(url)
+      .then(() => true)
+      .catch(() => false)
   })
 
   createWindow()
