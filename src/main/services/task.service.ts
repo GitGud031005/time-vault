@@ -77,7 +77,16 @@ export class TaskService {
     return this.db.update(tasks).set(data).where(eq(tasks.id, id)).returning().get()
   }
 
-  completeTask(id: string, evidence?: { type: string; path?: string; notes?: string }) {
+  completeTask(
+    id: string,
+    evidence?: {
+      type: string
+      path?: string
+      paths?: string[]
+      images?: { name: string; base64: string }[]
+      notes?: string
+    }
+  ) {
     const task = this.db.select().from(tasks).where(eq(tasks.id, id)).get()
     if (!task || task.status === 'completed' || task.status === 'failed') {
       throw new Error('Task not found or already completed/failed')
@@ -85,7 +94,7 @@ export class TaskService {
 
     let finalPath = evidence?.path || null
 
-    if (evidence && evidence.type === 'file' && evidence.path) {
+    if (evidence && evidence.type === 'file') {
       try {
         const fs = require('fs')
         const pathLib = require('path')
@@ -96,13 +105,40 @@ export class TaskService {
           fs.mkdirSync(evidenceDir, { recursive: true })
         }
 
-        const fileName = `${task.id}-${pathLib.basename(evidence.path)}`
-        const destPath = pathLib.join(evidenceDir, fileName)
-        fs.copyFileSync(evidence.path, destPath)
+        const copiedPaths: string[] = []
 
-        finalPath = destPath
+        if (evidence.images && evidence.images.length > 0) {
+          for (const img of evidence.images) {
+            if (!img.base64) continue
+            const matches = img.base64.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/)
+            let base64Data = img.base64
+            if (matches && matches.length === 3) {
+              base64Data = matches[2]
+            } else {
+              base64Data = img.base64.replace(/^data:image\/\w+;base64,/, '')
+            }
+            const buffer = Buffer.from(base64Data, 'base64')
+            const fileName = `${task.id}-${Date.now()}-${img.name}`
+            const destPath = pathLib.join(evidenceDir, fileName)
+            fs.writeFileSync(destPath, buffer)
+            copiedPaths.push(destPath)
+          }
+        } else {
+          const inputPaths = evidence.paths || (evidence.path ? [evidence.path] : [])
+          for (const inputPath of inputPaths) {
+            if (!inputPath) continue
+            const fileName = `${task.id}-${Date.now()}-${pathLib.basename(inputPath)}`
+            const destPath = pathLib.join(evidenceDir, fileName)
+            fs.copyFileSync(inputPath, destPath)
+            copiedPaths.push(destPath)
+          }
+        }
+
+        if (copiedPaths.length > 0) {
+          finalPath = JSON.stringify(copiedPaths)
+        }
       } catch (err) {
-        console.error('Failed to copy evidence file:', err)
+        console.error('Failed to copy evidence files:', err)
       }
     }
 

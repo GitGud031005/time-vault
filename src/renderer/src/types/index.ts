@@ -49,9 +49,16 @@ declare global {
         update: (id: string, data: any) => Promise<Task>
         complete: (
           id: string,
-          evidence?: { type: string; path?: string; notes?: string }
+          evidence?: {
+            type: string
+            path?: string
+            paths?: string[]
+            images?: { name: string; base64: string }[]
+            notes?: string
+          }
         ) => Promise<{ task: Task; pointsEarned: number }>
         delete: (id: string) => Promise<boolean>
+        readImageBase64: (filePath: string) => Promise<string | null>
       }
       points: {
         getBalance: () => Promise<number>

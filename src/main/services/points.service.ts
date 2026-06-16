@@ -1,6 +1,6 @@
 import { getDatabase } from '../database/connection'
-import { timePointsLedger } from '../database/schema'
-import { sql, desc } from 'drizzle-orm'
+import { timePointsLedger, tasks } from '../database/schema'
+import { sql, desc, eq } from 'drizzle-orm'
 
 export class PointsService {
   private db = getDatabase()
@@ -44,8 +44,19 @@ export class PointsService {
   getHistory(page: number, limit: number) {
     const offset = (page - 1) * limit
     const entries = this.db
-      .select()
+      .select({
+        id: timePointsLedger.id,
+        amount: timePointsLedger.amount,
+        reason: timePointsLedger.reason,
+        referenceId: timePointsLedger.referenceId,
+        createdAt: timePointsLedger.createdAt,
+        taskTitle: tasks.title,
+        evidenceType: tasks.evidenceType,
+        evidencePath: tasks.evidencePath,
+        evidenceNotes: tasks.evidenceNotes
+      })
       .from(timePointsLedger)
+      .leftJoin(tasks, eq(timePointsLedger.referenceId, tasks.id))
       .orderBy(desc(timePointsLedger.createdAt))
       .limit(limit)
       .offset(offset)

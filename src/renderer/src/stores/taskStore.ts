@@ -9,7 +9,13 @@ interface TaskState {
   updateTask: (id: string, data: Partial<Task>) => Promise<void>
   completeTask: (
     id: string,
-    evidence?: { type: string; path?: string; notes?: string }
+    evidence?: {
+      type: string
+      path?: string
+      paths?: string[]
+      images?: { name: string; base64: string }[]
+      notes?: string
+    }
   ) => Promise<number> // Returns points earned
   deleteTask: (id: string) => Promise<void>
 }

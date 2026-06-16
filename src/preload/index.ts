@@ -8,7 +8,8 @@ const api = {
     create: (data: any) => ipcRenderer.invoke('tasks:create', data),
     update: (id: string, data: any) => ipcRenderer.invoke('tasks:update', id, data),
     complete: (id: string, evidence?: any) => ipcRenderer.invoke('tasks:complete', id, evidence),
-    delete: (id: string) => ipcRenderer.invoke('tasks:delete', id)
+    delete: (id: string) => ipcRenderer.invoke('tasks:delete', id),
+    readImageBase64: (filePath: string) => ipcRenderer.invoke('tasks:readImageBase64', filePath)
   },
 
   // Points

@@ -5,6 +5,15 @@ import { translations } from '../utils/translations'
 import { endOfDay, endOfWeek, endOfMonth, endOfYear } from 'date-fns'
 import { Task } from '../types'
 
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = (error) => reject(error)
+  })
+}
+
 export const TasksPage: React.FC = () => {
   const { tasks, fetchTasks, createTask, completeTask } = useTaskStore()
   const { language } = useUiStore()
@@ -29,47 +38,129 @@ export const TasksPage: React.FC = () => {
   // Evidence Upload States
   const [showEvidenceModal, setShowEvidenceModal] = useState(false)
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null)
-  const [evidenceType, setEvidenceType] = useState<'file' | 'link' | 'text'>('file')
-  const [evidencePath, setEvidencePath] = useState('')
+  const [evidencePaths, setEvidencePaths] = useState<string[]>([])
   const [evidenceNotes, setEvidenceNotes] = useState('')
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null)
-  const [dodConfirmed, setDodConfirmed] = useState(false)
-
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([])
+  const [evidencePreviews, setEvidencePreviews] = useState<string[]>([])
+  const [isDragging, setIsDragging] = useState(false)
   // Evidence Viewing State
   const [showEvidenceDetails, setShowEvidenceDetails] = useState<Task | null>(null)
-
-  const currentTaskForEvidence = tasks.find((t) => t.id === evidenceTaskId)
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null)
+  const [evidenceImagesBase64, setEvidenceImagesBase64] = useState<string[]>([])
 
   useEffect(() => {
     fetchTasks()
   }, [])
 
+  useEffect(() => {
+    if (
+      showEvidenceDetails &&
+      showEvidenceDetails.evidenceType === 'file' &&
+      showEvidenceDetails.evidencePath
+    ) {
+      let paths: string[] = []
+      try {
+        if (
+          showEvidenceDetails.evidencePath.startsWith('[') &&
+          showEvidenceDetails.evidencePath.endsWith(']')
+        ) {
+          paths = JSON.parse(showEvidenceDetails.evidencePath)
+        } else {
+          paths = [showEvidenceDetails.evidencePath]
+        }
+      } catch {
+        paths = [showEvidenceDetails.evidencePath]
+      }
+
+      Promise.all(paths.map((p) => window.api.tasks.readImageBase64(p))).then((base64s) => {
+        setEvidenceImagesBase64(base64s.filter((b): b is string => b !== null))
+      })
+    } else {
+      setEvidenceImagesBase64([])
+    }
+  }, [showEvidenceDetails])
+
   const resetEvidenceForm = () => {
     setEvidenceTaskId(null)
-    setEvidenceType('file')
-    setEvidencePath('')
+    setEvidencePaths([])
     setEvidenceNotes('')
-    setEvidenceFile(null)
-    setDodConfirmed(false)
+    setEvidenceFiles([])
+    setEvidencePreviews([])
+    setIsDragging(false)
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setEvidenceFile(file)
-      const absolutePath = (file as any).path || file.name
-      setEvidencePath(absolutePath)
+  const addImages = async (files: File[]) => {
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'))
+    if (imageFiles.length === 0) return
+
+    const currentCount = evidenceFiles.length
+    if (currentCount >= 9) {
+      alert(language === 'en' ? 'Maximum of 9 images allowed.' : 'Cho phép tối đa 9 ảnh.')
+      return
+    }
+
+    const allowedCount = 9 - currentCount
+    const slicedImageFiles = imageFiles.slice(0, allowedCount)
+
+    if (imageFiles.length > allowedCount) {
+      alert(
+        language === 'en'
+          ? `Only the first ${allowedCount} images were added (limit: 9).`
+          : `Chỉ thêm ${allowedCount} ảnh đầu tiên (giới hạn: 9).`
+      )
+    }
+
+    try {
+      const base64s = await Promise.all(slicedImageFiles.map((f) => fileToBase64(f)))
+
+      setEvidenceFiles((prev) => [...prev, ...slicedImageFiles])
+      const newPaths = slicedImageFiles.map((f) => (f as any).path || f.name)
+      setEvidencePaths((prev) => [...prev, ...newPaths])
+      setEvidencePreviews((prev) => [...prev, ...base64s])
+    } catch (err) {
+      console.error('Failed to convert files to base64 previews:', err)
     }
   }
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : []
+    addImages(files)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+
+    const files = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : []
+    addImages(files)
+  }
+
+  const handleRemoveFile = (index: number) => {
+    setEvidenceFiles((prev) => prev.filter((_, i) => i !== index))
+    setEvidencePaths((prev) => prev.filter((_, i) => i !== index))
+    setEvidencePreviews((prev) => prev.filter((_, i) => i !== index))
+  }
+
   const handleSubmitEvidence = () => {
-    if (!evidenceTaskId || !evidencePath) return
-    const currentTask = tasks.find((t) => t.id === evidenceTaskId)
-    if (currentTask?.definitionOfDone && !dodConfirmed) return
+    if (!evidenceTaskId || evidencePreviews.length === 0) return
+
+    const imagesPayload = evidenceFiles.map((file, idx) => ({
+      name: file.name,
+      base64: evidencePreviews[idx]
+    }))
 
     completeTask(evidenceTaskId, {
-      type: evidenceType,
-      path: evidencePath,
+      type: 'file',
+      images: imagesPayload,
       notes: evidenceNotes
     })
 
@@ -290,138 +381,183 @@ export const TasksPage: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {tasks
           .filter((t) => t.status !== 'archived')
-          .map((task) => (
-            <div
-              key={task.id}
-              className="glass-panel"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-4) var(--space-5)',
-                borderRadius: 'var(--radius-lg)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <input
-                  type="checkbox"
-                  checked={task.status === 'completed'}
-                  disabled={task.status === 'completed' || task.status === 'failed'}
-                  onChange={() => {
-                    setEvidenceTaskId(task.id)
-                    setShowEvidenceModal(true)
-                  }}
-                  style={{ width: '20px', height: '20px', cursor: 'pointer' }}
-                />
-                <div>
-                  <h3
-                    style={{
-                      fontSize: 'var(--font-size-base)',
-                      textDecoration: task.status === 'completed' ? 'line-through' : 'none',
-                      color:
-                        task.status === 'completed' || task.status === 'failed'
-                          ? 'var(--color-text-muted)'
-                          : 'var(--color-text-primary)'
+          .map((task) => {
+            const hasEvidence = task.status === 'completed' && task.evidenceType
+            return (
+              <div
+                key={task.id}
+                className="glass-panel"
+                onClick={() => {
+                  if (hasEvidence) {
+                    setShowEvidenceDetails(task)
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-4) var(--space-5)',
+                  borderRadius: 'var(--radius-lg)',
+                  cursor: hasEvidence ? 'pointer' : 'default',
+                  transition: 'background var(--transition-fast)'
+                }}
+                onMouseEnter={(e) => {
+                  if (hasEvidence) {
+                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                  <input
+                    type="checkbox"
+                    checked={task.status === 'completed'}
+                    disabled={task.status === 'completed' || task.status === 'failed'}
+                    onChange={() => {
+                      setEvidenceTaskId(task.id)
+                      setShowEvidenceModal(true)
                     }}
-                  >
-                    {task.title}
-                  </h3>
-                  {task.definitionOfDone && (
-                    <p
+                    onClick={(e) => e.stopPropagation()}
+                    style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+                  />
+                  <div>
+                    <h3
                       style={{
-                        fontSize: 'var(--font-size-xs)',
-                        color: 'var(--color-text-muted)',
-                        margin: 'var(--space-1) 0 0 0',
-                        fontStyle: 'italic'
+                        fontSize: 'var(--font-size-base)',
+                        textDecoration: task.status === 'completed' ? 'line-through' : 'none',
+                        color:
+                          task.status === 'completed' || task.status === 'failed'
+                            ? 'var(--color-text-muted)'
+                            : 'var(--color-text-primary)'
                       }}
                     >
-                      🎯 DoD: {task.definitionOfDone}
-                    </p>
-                  )}
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 'var(--space-3)',
-                      alignItems: 'center',
-                      marginTop: 'var(--space-1)',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <span
-                      style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}
-                    >
-                      {getLocalizedCategory(task.category)} •{' '}
-                      {getLocalizedDifficulty(task.difficulty)}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 'var(--font-size-xs)',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-sm)',
-                        background: 'var(--color-bg-tertiary)',
-                        color: 'var(--color-text-secondary)'
-                      }}
-                    >
-                      {getLocalizedStatus(task.status)}
-                    </span>
-                    {task.dueDate && (
-                      <span
+                      {task.title}
+                    </h3>
+                    {task.definitionOfDone && (
+                      <p
                         style={{
                           fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-accent-warning)'
+                          color: 'var(--color-text-muted)',
+                          margin: 'var(--space-1) 0 0 0',
+                          fontStyle: 'italic'
                         }}
                       >
-                        ⏱️ {new Date(task.dueDate).toLocaleString()}
-                      </span>
+                        🎯 DoD: {task.definitionOfDone}
+                      </p>
                     )}
-                    {task.status === 'completed' && task.evidenceType && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 'var(--space-3)',
+                        alignItems: 'center',
+                        marginTop: 'var(--space-1)',
+                        flexWrap: 'wrap'
+                      }}
+                    >
                       <span
                         style={{
                           fontSize: 'var(--font-size-xs)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 'var(--space-1)'
+                          color: 'var(--color-text-muted)'
                         }}
                       >
-                        <span style={{ color: 'var(--color-text-muted)' }}>
-                          {t.evidenceSavedLabel}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowEvidenceDetails(task)}
+                        {getLocalizedCategory(task.category)} •{' '}
+                        {getLocalizedDifficulty(task.difficulty)}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 'var(--font-size-xs)',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--color-bg-tertiary)',
+                          color: 'var(--color-text-secondary)'
+                        }}
+                      >
+                        {getLocalizedStatus(task.status)}
+                      </span>
+                      {task.dueDate && (
+                        <span
                           style={{
-                            background: 'var(--color-bg-tertiary)',
-                            border: '1px solid var(--color-border)',
-                            borderRadius: 'var(--radius-sm)',
-                            color: 'var(--color-accent-primary-light)',
-                            padding: '2px 8px',
                             fontSize: 'var(--font-size-xs)',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px'
+                            color: 'var(--color-accent-warning)'
                           }}
                         >
-                          {task.evidenceType === 'file'
-                            ? '📁'
-                            : task.evidenceType === 'link'
-                              ? '🔗'
-                              : '📝'}{' '}
-                          {t.viewEvidence}
-                        </button>
-                      </span>
-                    )}
+                          ⏱️ {new Date(task.dueDate).toLocaleString()}
+                        </span>
+                      )}
+                      {task.status === 'completed' && task.evidenceType && (
+                        <span
+                          style={{
+                            fontSize: 'var(--font-size-xs)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 'var(--space-1)'
+                          }}
+                        >
+                          <span style={{ color: 'var(--color-text-muted)' }}>
+                            {t.evidenceSavedLabel}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setShowEvidenceDetails(task)
+                            }}
+                            style={{
+                              background: 'var(--color-bg-tertiary)',
+                              border: '1px solid var(--color-border)',
+                              borderRadius: 'var(--radius-sm)',
+                              color: 'var(--color-accent-primary-light)',
+                              padding: '2px 8px',
+                              fontSize: 'var(--font-size-xs)',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px'
+                            }}
+                          >
+                            {task.evidenceType === 'file'
+                              ? '📁'
+                              : task.evidenceType === 'link'
+                                ? '🔗'
+                                : '📝'}{' '}
+                            {t.viewEvidence}
+                          </button>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
-                  +{task.pointsReward} {t.pointsVal}
-                </span>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {task.status === 'pending' && (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{
+                        padding: 'var(--space-2) var(--space-4)',
+                        fontSize: 'var(--font-size-xs)'
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setEvidenceTaskId(task.id)
+                        setShowEvidenceModal(true)
+                      }}
+                    >
+                      ✔️ {language === 'en' ? 'Complete' : 'Hoàn thành'}
+                    </button>
+                  )}
+                  <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
+                    +{task.pointsReward} {t.pointsVal}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
       </div>
 
       {/* Custom Modal Backdrop */}
@@ -515,219 +651,155 @@ export const TasksPage: React.FC = () => {
               >
                 🏆 {t.evidenceModalTitle}
               </h3>
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-                {t.evidenceModalDesc}
+              <p
+                style={{
+                  fontSize: 'var(--font-size-xs)',
+                  color: 'var(--color-text-secondary)',
+                  margin: '0 0 var(--space-2) 0',
+                  lineHeight: '1.4'
+                }}
+              >
+                {language === 'en'
+                  ? 'Drag & drop or click (+) to upload (Max 9 images). Click any preview to see full image.'
+                  : 'Kéo thả hoặc click vào ô trống (+) để tải lên (Tối đa 9 ảnh). Click vào ảnh xem trước để xem ảnh đầy đủ.'}
               </p>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              {/* Hidden File Input */}
+              <input
+                type="file"
+                id="evidence-file-input"
+                accept="image/*"
+                multiple
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+
+              {/* 3x3 Grid with previews and slots */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: 'var(--space-3)',
+                  marginTop: 'var(--space-1)'
+                }}
+              >
+                {Array.from({ length: 9 }).map((_, i) => {
+                  const hasImage = i < evidencePreviews.length
+                  if (hasImage) {
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          position: 'relative',
+                          aspectRatio: '1',
+                          borderRadius: 'var(--radius-md)',
+                          overflow: 'hidden',
+                          border: '1px solid var(--color-border)',
+                          background: 'var(--color-bg-tertiary)',
+                          boxShadow: 'var(--shadow-sm)'
+                        }}
+                      >
+                        <img
+                          src={evidencePreviews[i]}
+                          alt={`Preview ${i}`}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            cursor: 'zoom-in'
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setLightboxImage(evidencePreviews[i])
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleRemoveFile(i)
+                          }}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            background: 'rgba(239, 68, 68, 0.9)',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '10px',
+                            fontWeight: 'bold',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )
+                  } else {
+                    const isNextSlot = i === evidencePreviews.length
+                    return (
+                      <div
+                        key={i}
+                        onClick={() => document.getElementById('evidence-file-input')?.click()}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        style={{
+                          aspectRatio: '1',
+                          borderRadius: 'var(--radius-md)',
+                          border:
+                            '2px dashed ' +
+                            (isDragging && isNextSlot
+                              ? 'var(--color-accent-primary-light)'
+                              : 'var(--color-border)'),
+                          background:
+                            isDragging && isNextSlot
+                              ? 'rgba(99, 102, 241, 0.1)'
+                              : 'var(--color-bg-tertiary)',
+                          cursor: 'pointer',
+                          transition: 'all var(--transition-fast)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '28px',
+                          fontWeight: 500,
+                          color: 'var(--color-text-muted)',
+                          userSelect: 'none',
+                          boxShadow: 'var(--shadow-sm)'
+                        }}
+                      >
+                        +
+                      </div>
+                    )
+                  }
+                })}
+              </div>
+
+              {/* Notes field */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <label
                   style={{
                     fontSize: 'var(--font-size-sm)',
-                    fontWeight: 600,
-                    color: 'var(--color-text-primary)'
+                    color: 'var(--color-text-secondary)'
                   }}
                 >
-                  {t.evidenceTypeLabel}
+                  {language === 'en' ? 'Notes (Optional):' : 'Ghi chú (Không bắt buộc):'}
                 </label>
-                <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                  {(['file', 'link', 'text'] as const).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => {
-                        setEvidenceType(type)
-                        setEvidencePath('')
-                        setEvidenceFile(null)
-                      }}
-                      className="btn"
-                      style={{
-                        flex: 1,
-                        background:
-                          evidenceType === type
-                            ? 'var(--gradient-primary)'
-                            : 'var(--color-bg-tertiary)',
-                        color: 'var(--color-text-primary)',
-                        border: '1px solid',
-                        borderColor:
-                          evidenceType === type
-                            ? 'var(--color-accent-primary)'
-                            : 'var(--color-border)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: 'var(--space-2) var(--space-3)'
-                      }}
-                    >
-                      {type === 'file' ? '📁 File' : type === 'link' ? '🔗 Link' : '📝 Text'}
-                    </button>
-                  ))}
-                </div>
+                <textarea
+                  className="input-field"
+                  placeholder={t.evidenceNotesLabel}
+                  value={evidenceNotes}
+                  onChange={(e) => setEvidenceNotes(e.target.value)}
+                  style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
+                />
               </div>
-
-              {/* Dynamic Input based on Type */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                {evidenceType === 'file' && (
-                  <>
-                    <label
-                      style={{
-                        fontSize: 'var(--font-size-sm)',
-                        color: 'var(--color-text-secondary)'
-                      }}
-                    >
-                      {t.evidenceFileSelect}
-                    </label>
-                    <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                      <input
-                        type="file"
-                        id="evidence-file-input"
-                        style={{ display: 'none' }}
-                        onChange={handleFileChange}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => document.getElementById('evidence-file-input')?.click()}
-                        className="btn btn-ghost"
-                        style={{ width: '100%' }}
-                      >
-                        📂{' '}
-                        {evidenceFile
-                          ? evidenceFile.name
-                          : language === 'en'
-                            ? 'Choose File'
-                            : 'Chọn Tệp'}
-                      </button>
-                    </div>
-                    {evidenceFile && (
-                      <span
-                        style={{
-                          fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-accent-success)',
-                          wordBreak: 'break-all'
-                        }}
-                      >
-                        📍 {evidencePath}
-                      </span>
-                    )}
-                  </>
-                )}
-
-                {evidenceType === 'link' && (
-                  <>
-                    <label
-                      style={{
-                        fontSize: 'var(--font-size-sm)',
-                        color: 'var(--color-text-secondary)'
-                      }}
-                    >
-                      {t.evidenceLinkLabel}
-                    </label>
-                    <input
-                      type="url"
-                      className="input-field"
-                      placeholder="https://example.com/work"
-                      value={evidencePath}
-                      onChange={(e) => setEvidencePath(e.target.value)}
-                      style={{ width: '100%' }}
-                    />
-                  </>
-                )}
-
-                {evidenceType === 'text' && (
-                  <>
-                    <label
-                      style={{
-                        fontSize: 'var(--font-size-sm)',
-                        color: 'var(--color-text-secondary)'
-                      }}
-                    >
-                      {t.evidenceTextLabel}
-                    </label>
-                    <textarea
-                      className="input-field"
-                      placeholder={t.evidenceNotesLabel}
-                      value={evidencePath}
-                      onChange={(e) => setEvidencePath(e.target.value)}
-                      style={{ width: '100%', minHeight: '80px', resize: 'vertical' }}
-                    />
-                  </>
-                )}
-              </div>
-
-              {/* Notes field (for File and Link types, or text description) */}
-              {evidenceType !== 'text' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                  <label
-                    style={{
-                      fontSize: 'var(--font-size-sm)',
-                      color: 'var(--color-text-secondary)'
-                    }}
-                  >
-                    {language === 'en' ? 'Notes (Optional):' : 'Ghi chú (Không bắt buộc):'}
-                  </label>
-                  <textarea
-                    className="input-field"
-                    placeholder={t.evidenceNotesLabel}
-                    value={evidenceNotes}
-                    onChange={(e) => setEvidenceNotes(e.target.value)}
-                    style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
-                  />
-                </div>
-              )}
-
-              {/* Definition of Done Confirmation */}
-              {currentTaskForEvidence?.definitionOfDone && (
-                <div
-                  style={{
-                    background: 'var(--color-bg-tertiary)',
-                    padding: 'var(--space-3)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--space-2)',
-                    marginTop: 'var(--space-2)'
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 'var(--font-size-sm)',
-                      fontWeight: 600,
-                      color: 'var(--color-text-primary)'
-                    }}
-                  >
-                    📝{' '}
-                    {language === 'en'
-                      ? 'Definition of Done Required:'
-                      : 'Yêu cầu Định nghĩa Hoàn thành:'}
-                  </span>
-                  <p
-                    style={{
-                      fontSize: 'var(--font-size-sm)',
-                      color: 'var(--color-text-secondary)',
-                      margin: 0,
-                      fontStyle: 'italic'
-                    }}
-                  >
-                    "{currentTaskForEvidence.definitionOfDone}"
-                  </p>
-                  <label
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-2)',
-                      fontSize: 'var(--font-size-sm)',
-                      cursor: 'pointer',
-                      marginTop: 'var(--space-1)',
-                      userSelect: 'none'
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={dodConfirmed}
-                      onChange={(e) => setDodConfirmed(e.target.checked)}
-                    />
-                    <span>{t.dodConfirmLabel}</span>
-                  </label>
-                </div>
-              )}
 
               {/* Submit Buttons */}
               <div
@@ -752,9 +824,7 @@ export const TasksPage: React.FC = () => {
                   type="button"
                   onClick={handleSubmitEvidence}
                   className="btn btn-primary"
-                  disabled={
-                    !evidencePath || (!!currentTaskForEvidence?.definitionOfDone && !dodConfirmed)
-                  }
+                  disabled={evidencePaths.length === 0}
                 >
                   {t.completeYes}
                 </button>
@@ -800,92 +870,86 @@ export const TasksPage: React.FC = () => {
                   marginTop: 'var(--space-2)'
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    borderBottom: '1px solid var(--color-border)',
-                    paddingBottom: 'var(--space-2)'
-                  }}
-                >
-                  <span
+                {showEvidenceDetails.evidenceType === 'file' && (
+                  <div
                     style={{
-                      color: 'var(--color-text-secondary)',
-                      fontSize: 'var(--font-size-sm)'
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 'var(--space-1)',
+                      marginTop: 'var(--space-2)'
                     }}
                   >
-                    {language === 'en' ? 'Evidence Type:' : 'Loại minh chứng:'}
-                  </span>
-                  <span
-                    style={{
-                      fontWeight: 600,
-                      fontSize: 'var(--font-size-sm)',
-                      textTransform: 'capitalize'
-                    }}
-                  >
-                    {showEvidenceDetails.evidenceType === 'file'
-                      ? '📁 File'
-                      : showEvidenceDetails.evidenceType === 'link'
-                        ? '🔗 Link'
-                        : '📝 Text'}
-                  </span>
-                </div>
-
-                {showEvidenceDetails.evidenceType !== 'text' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                     <span
                       style={{
                         color: 'var(--color-text-secondary)',
                         fontSize: 'var(--font-size-sm)'
                       }}
                     >
-                      {showEvidenceDetails.evidenceType === 'file'
-                        ? language === 'en'
-                          ? 'Stored Path:'
-                          : 'Đường dẫn tệp:'
-                        : language === 'en'
-                          ? 'URL Link:'
-                          : 'Liên kết URL:'}
+                      {language === 'en'
+                        ? 'Evidence Images (Click on image to see the full image):'
+                        : 'Hình ảnh minh chứng (Nhấp vào ảnh để xem ảnh đầy đủ):'}
                     </span>
-                    <code
+                    <div
                       style={{
-                        fontSize: 'var(--font-size-xs)',
-                        background: 'var(--color-bg-tertiary)',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, 1fr)',
+                        gap: 'var(--space-2)',
                         padding: 'var(--space-2)',
-                        borderRadius: 'var(--radius-sm)',
-                        wordBreak: 'break-all',
-                        color: 'var(--color-text-primary)'
+                        border: '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--color-bg-tertiary)'
                       }}
                     >
-                      {showEvidenceDetails.evidencePath}
-                    </code>
+                      {Array.from({ length: 9 }).map((_, i) => {
+                        const hasImage = i < evidenceImagesBase64.length
+                        if (hasImage) {
+                          const src = evidenceImagesBase64[i]
+                          return (
+                            <div
+                              key={i}
+                              style={{
+                                position: 'relative',
+                                aspectRatio: '1',
+                                borderRadius: 'var(--radius-sm)',
+                                overflow: 'hidden',
+                                border: '1px solid var(--color-border)'
+                              }}
+                            >
+                              <img
+                                src={src}
+                                alt={`Evidence ${i + 1}`}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  cursor: 'zoom-in'
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setLightboxImage(src)
+                                }}
+                              />
+                            </div>
+                          )
+                        } else {
+                          return (
+                            <div
+                              key={i}
+                              style={{
+                                aspectRatio: '1',
+                                borderRadius: 'var(--radius-sm)',
+                                border: '2px dashed var(--color-border)',
+                                background: 'var(--color-bg-secondary)',
+                                opacity: 0.3,
+                                userSelect: 'none'
+                              }}
+                            />
+                          )
+                        }
+                      })}
+                    </div>
                   </div>
                 )}
-
-                {/* Action Button to Open File/Link */}
-                {showEvidenceDetails.evidenceType !== 'text' &&
-                  showEvidenceDetails.evidencePath && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (showEvidenceDetails.evidenceType === 'file') {
-                          window.api.shell.openPath(showEvidenceDetails.evidencePath!)
-                        } else {
-                          window.api.shell.openExternal(showEvidenceDetails.evidencePath!)
-                        }
-                      }}
-                      className="btn btn-primary"
-                      style={{ alignSelf: 'flex-start', marginTop: 'var(--space-1)' }}
-                    >
-                      {showEvidenceDetails.evidenceType === 'file'
-                        ? language === 'en'
-                          ? '📂 Open File'
-                          : '📂 Mở Tệp Tin'
-                        : language === 'en'
-                          ? '🌐 Open Link'
-                          : '🌐 Mở Liên Kết'}
-                    </button>
-                  )}
 
                 {/* Notes or Text Content */}
                 <div
@@ -941,6 +1005,74 @@ export const TasksPage: React.FC = () => {
                   {language === 'en' ? 'Close' : 'Đóng'}
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Lightbox Modal */}
+          {lightboxImage && (
+            <div
+              onClick={() => setLightboxImage(null)}
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: 'rgba(0, 0, 0, 0.95)',
+                backdropFilter: 'blur(10px)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 2000,
+                cursor: 'zoom-out',
+                animation: 'fadeIn var(--transition-fast)'
+              }}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setLightboxImage(null)
+                }}
+                style={{
+                  position: 'absolute',
+                  top: '20px',
+                  right: '20px',
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '40px',
+                  height: '40px',
+                  fontSize: '18px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'background var(--transition-fast)'
+                }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)')
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')
+                }
+              >
+                ✕
+              </button>
+              <img
+                src={lightboxImage}
+                alt="Full size evidence"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  maxWidth: '75%',
+                  maxHeight: '75%',
+                  objectFit: 'contain',
+                  borderRadius: 'var(--radius-md)',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                  cursor: 'default'
+                }}
+              />
             </div>
           )}
         </div>
