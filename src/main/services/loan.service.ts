@@ -17,6 +17,8 @@ export class LoanService {
 
   takeLoan(amount: number) {
     if (amount <= 0) throw new Error('Loan amount must be positive')
+    const active = this.getActiveLoans()
+    if (active.length > 0) throw new Error('You already have an active loan')
 
     // Create loan record
     const newLoan = this.db

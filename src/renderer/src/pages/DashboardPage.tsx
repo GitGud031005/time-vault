@@ -4,11 +4,154 @@ import { useTaskStore } from '../stores/taskStore'
 import { useUiStore } from '../stores/uiStore'
 import { translations } from '../utils/translations'
 import { Loan } from '../types'
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar
+} from 'recharts'
+
+const APP_COLORS = [
+  '#6366f1', // Indigo
+  '#8b5cf6', // Violet
+  '#3b82f6', // Blue
+  '#10b981', // Emerald
+  '#f59e0b', // Amber
+  '#ef4444'  // Red
+]
+
+const backdropStyle: React.CSSProperties = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  background: 'rgba(0, 0, 0, 0.4)',
+  backdropFilter: 'blur(4px)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 1000
+}
+
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = (error) => reject(error)
+  })
+}
+
+const getCategoryColor = (cat: string) => {
+  switch (cat) {
+    case 'work':
+      return '#3b82f6' // Blue
+    case 'study':
+      return '#8b5cf6' // Violet
+    case 'health':
+      return '#10b981' // Emerald
+    case 'personal':
+      return '#f59e0b' // Amber
+    default:
+      return 'var(--color-text-muted)'
+  }
+}
+
+// Icons
+const CreditCardIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--color-accent-primary)"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="2" y="5" width="20" height="14" rx="2" />
+    <line x1="2" y1="10" x2="22" y2="10" />
+  </svg>
+)
+
+const LineChartIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--color-accent-primary)"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 3v18h18" />
+    <path d="m19 9-5 5-4-4-3 3" />
+  </svg>
+)
+
+const ClockIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--color-accent-danger)"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+)
+
+const TargetIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--color-accent-success)"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  </svg>
+)
+
+const ClipboardIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--color-accent-warning)"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <rect x="8" y="2" width="8" height="4" rx="1" />
+  </svg>
+)
 
 export const DashboardPage: React.FC = () => {
   const { balance, todayEarned, todaySpent, fetchTodaySummary, fetchBalance } = usePointsStore()
-  const { tasks, fetchTasks } = useTaskStore()
-  const { language } = useUiStore()
+  const { tasks, fetchTasks, completeTask } = useTaskStore()
+  const { language, navigate } = useUiStore()
   const t = translations[language]
 
   // Loans states
@@ -17,6 +160,37 @@ export const DashboardPage: React.FC = () => {
   const [showRepayLoanModal, setShowRepayLoanModal] = useState<Loan | null>(null)
   const [loanRepayAmount, setLoanRepayAmount] = useState('')
   const [loanTakeAmount, setLoanTakeAmount] = useState(50)
+  const [showInsufficientPointsModal, setShowInsufficientPointsModal] = useState(false)
+  const [isRepayHovered, setIsRepayHovered] = useState(false)
+
+  // Chart Analysis States
+  const [balanceTrend, setBalanceTrend] = useState<any[]>([])
+  const [appUsage, setAppUsage] = useState<any[]>([])
+  const [taskCategory, setTaskCategory] = useState<any[]>([])
+
+  // Evidence Upload States (Dashboard tasks completion modal)
+  const [showEvidenceModal, setShowEvidenceModal] = useState(false)
+  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null)
+  const [evidencePaths, setEvidencePaths] = useState<string[]>([])
+  const [evidenceNotes, setEvidenceNotes] = useState('')
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([])
+  const [evidencePreviews, setEvidencePreviews] = useState<string[]>([])
+  const [isDragging, setIsDragging] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null)
+
+  const fetchAnalysisData = async () => {
+    try {
+      const trend = await window.api.points.getBalanceTrend(7)
+      const usage = await window.api.points.getAppUsageBreakdown(7)
+      const categories = await window.api.points.getTaskCategoryBreakdown()
+
+      setBalanceTrend(trend)
+      setAppUsage(usage)
+      setTaskCategory(categories)
+    } catch (err) {
+      console.error('Failed to fetch dashboard analysis data:', err)
+    }
+  }
 
   const fetchActiveLoans = async () => {
     try {
@@ -31,18 +205,23 @@ export const DashboardPage: React.FC = () => {
     fetchTodaySummary()
     fetchTasks({ status: 'pending' })
     fetchActiveLoans()
+    fetchAnalysisData()
 
-    // Listen for updates from interest accrual tick
-    const handleLoansUpdate = () => {
+    // Listen for updates from interest accrual tick or balance changes
+    const handleUpdate = () => {
       fetchActiveLoans()
       fetchTodaySummary()
       fetchBalance()
+      fetchAnalysisData()
+      fetchTasks({ status: 'pending' })
     }
 
-    window.api.on('loans:updated', handleLoansUpdate)
+    window.api.on('loans:updated', handleUpdate)
+    window.api.on('points:updated', handleUpdate)
 
     return () => {
       window.api.removeListener('loans:updated')
+      window.api.removeListener('points:updated')
     }
   }, [])
 
@@ -77,309 +256,874 @@ export const DashboardPage: React.FC = () => {
 
   const pendingTasks = tasks.filter((t) => t.status === 'pending')
 
+  // Evidence submission handlers
+  const resetEvidenceForm = () => {
+    setEvidenceTaskId(null)
+    setEvidencePaths([])
+    setEvidenceNotes('')
+    setEvidenceFiles([])
+    setEvidencePreviews([])
+    setIsDragging(false)
+  }
+
+  const addImages = async (files: File[]) => {
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'))
+    if (imageFiles.length === 0) return
+
+    const currentCount = evidenceFiles.length
+    if (currentCount >= 9) {
+      alert(language === 'en' ? 'Maximum of 9 images allowed.' : 'Cho phép tối đa 9 ảnh.')
+      return
+    }
+
+    const allowedCount = 9 - currentCount
+    const slicedImageFiles = imageFiles.slice(0, allowedCount)
+
+    if (imageFiles.length > allowedCount) {
+      alert(
+        language === 'en'
+          ? `Only the first ${allowedCount} images were added (limit: 9).`
+          : `Chỉ thêm ${allowedCount} ảnh đầu tiên (giới hạn: 9).`
+      )
+    }
+
+    try {
+      const base64s = await Promise.all(slicedImageFiles.map((f) => fileToBase64(f)))
+
+      setEvidenceFiles((prev) => [...prev, ...slicedImageFiles])
+      const newPaths = slicedImageFiles.map((f) => (f as any).path || f.name)
+      setEvidencePaths((prev) => [...prev, ...newPaths])
+      setEvidencePreviews((prev) => [...prev, ...base64s])
+    } catch (err) {
+      console.error('Failed to convert files to base64 previews:', err)
+    }
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : []
+    addImages(files)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+
+    const files = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : []
+    addImages(files)
+  }
+
+  const handleRemoveFile = (index: number) => {
+    setEvidenceFiles((prev) => prev.filter((_, i) => i !== index))
+    setEvidencePaths((prev) => prev.filter((_, i) => i !== index))
+    setEvidencePreviews((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const handleSubmitEvidence = () => {
+    if (!evidenceTaskId || evidencePreviews.length === 0) return
+
+    const imagesPayload = evidenceFiles.map((file, idx) => ({
+      name: file.name,
+      base64: evidencePreviews[idx]
+    }))
+
+    completeTask(evidenceTaskId, {
+      type: 'file',
+      images: imagesPayload,
+      notes: evidenceNotes
+    })
+
+    setShowEvidenceModal(false)
+    resetEvidenceForm()
+    fetchTasks({ status: 'pending' })
+    fetchTodaySummary()
+    fetchBalance()
+    fetchAnalysisData()
+  }
+
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const { balance: val, change } = payload[0].payload
+      return (
+        <div
+          style={{
+            background: 'var(--color-bg-secondary)',
+            border: '1px solid var(--color-border)',
+            padding: 'var(--space-3)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-md)',
+            fontFamily: 'var(--font-family)',
+            color: 'var(--color-text-primary)'
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+            {label}
+          </p>
+          <p style={{ margin: '4px 0 0', fontWeight: 800, fontSize: 'var(--font-size-sm)', color: 'var(--color-accent-primary-light)' }}>
+            {val} {t.points}
+          </p>
+          {change !== undefined && (
+            <p
+              style={{
+                margin: '2px 0 0',
+                fontSize: 'var(--font-size-xs)',
+                fontWeight: 700,
+                color: change >= 0 ? 'var(--color-accent-success)' : 'var(--color-accent-danger)'
+              }}
+            >
+              {change >= 0 ? `+${change}` : change} {t.points}
+            </p>
+          )}
+        </div>
+      )
+    }
+    return null
+  }
+
+  const AppUsageTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const { appName, pointsSpent, durationSeconds } = payload[0].payload
+      const mins = Math.round(durationSeconds / 60)
+      return (
+        <div
+          style={{
+            background: 'var(--color-bg-secondary)',
+            border: '1px solid var(--color-border)',
+            padding: 'var(--space-3)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-md)',
+            fontFamily: 'var(--font-family)',
+            color: 'var(--color-text-primary)'
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+            {appName}
+          </p>
+          <p style={{ margin: '4px 0 0', fontWeight: 800, fontSize: 'var(--font-size-sm)', color: 'var(--color-accent-danger)' }}>
+            -{pointsSpent} {t.points}
+          </p>
+          <p style={{ margin: '2px 0 0', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+            🕒 {mins} {language === 'en' ? 'mins' : 'phút'}
+          </p>
+        </div>
+      )
+    }
+    return null
+  }
+
+  const TaskCategoryTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const { name, count } = payload[0].payload
+      return (
+        <div
+          style={{
+            background: 'var(--color-bg-secondary)',
+            border: '1px solid var(--color-border)',
+            padding: 'var(--space-3)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-md)',
+            fontFamily: 'var(--font-family)',
+            color: 'var(--color-text-primary)'
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>
+            {name}
+          </p>
+          <p style={{ margin: '4px 0 0', fontWeight: 800, fontSize: 'var(--font-size-xs)', color: 'var(--color-accent-primary-light)' }}>
+            {count} {language === 'en' ? 'tasks completed' : 'nhiệm vụ hoàn thành'}
+          </p>
+        </div>
+      )
+    }
+    return null
+  }
+
+  const getCategoryLabel = (cat: string) => {
+    switch (cat) {
+      case 'work':
+        return t.categoryWork.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()
+      case 'study':
+        return t.categoryStudy.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()
+      case 'health':
+        return t.categoryHealth.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()
+      case 'personal':
+        return t.categoryPersonal.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim()
+      default:
+        return cat
+    }
+  }
+
+  const getLoanRemainingTime = (createdAtStr: string) => {
+    if (!createdAtStr) return ''
+    const created = new Date(createdAtStr)
+    const deadline = new Date(created.getTime() + 7 * 24 * 60 * 60 * 1000)
+    const now = new Date()
+    const diffMs = deadline.getTime() - now.getTime()
+    if (diffMs <= 0) return language === 'en' ? 'Overdue!' : 'Quá hạn!'
+
+    const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000))
+    if (diffDays <= 1) {
+      const diffHours = Math.ceil(diffMs / (60 * 60 * 1000))
+      return language === 'en' ? `${diffHours}H LEFT` : `${diffHours} G GIỜ CÒN LẠI`
+    }
+    return language === 'en' ? `${diffDays}D LEFT` : `${diffDays} NGÀY CÒN LẠI`
+  }
+
   return (
     <div
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '2.1fr 0.9fr',
+        gap: 'var(--space-5)',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden'
+      }}
       className="animate-fade"
     >
-      {/* Metrics Row */}
+      {/* ── LEFT MAIN COLUMN: Metrics, Active Loan, Area Chart, Bottom Charts ── */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 'var(--space-4)'
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-4)',
+          minHeight: 0,
+          overflow: 'hidden',
+          paddingRight: 'var(--space-1)'
         }}
       >
+        {/* ROW 1: Metrics */}
         <div
-          className="glass-panel"
-          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 'var(--space-3)',
+            flexShrink: 0
+          }}
         >
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
-            {t.vaultCredits}
-          </h4>
-          <p
+          {/* Vault Credits */}
+          <div
+            className="glass-panel"
             style={{
-              fontSize: 'var(--font-size-3xl)',
-              fontWeight: 800,
-              color:
-                balance < 0 ? 'var(--color-accent-danger)' : 'var(--color-accent-primary-light)',
-              margin: 'var(--space-2) 0'
+              padding: 'var(--space-4) var(--space-4)',
+              borderRadius: 'var(--radius-lg)',
+              borderLeft: '4px solid var(--color-accent-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: 'var(--shadow-sm)',
+              background: 'var(--color-bg-secondary)'
             }}
           >
-            {balance} {t.points}
-          </p>
-        </div>
+            <div>
+              <h4 style={{ color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, letterSpacing: '0.05em', margin: 0, textTransform: 'uppercase' }}>
+                {t.vaultCredits}
+              </h4>
+              <p style={{ margin: '6px 0 0', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <span style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                  {balance}
+                </span>
+                <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                  {t.points}
+                </span>
+              </p>
+            </div>
+          </div>
 
-        <div
-          className="glass-panel"
-          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
-        >
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
-            {t.earnedToday}
-          </h4>
-          <p
+          {/* Earned Today */}
+          <div
+            className="glass-panel"
             style={{
-              fontSize: 'var(--font-size-3xl)',
-              fontWeight: 800,
-              color: 'var(--color-accent-success)',
-              margin: 'var(--space-2) 0'
+              padding: 'var(--space-4) var(--space-4)',
+              borderRadius: 'var(--radius-lg)',
+              borderLeft: '4px solid var(--color-accent-success)',
+              display: 'flex',
+              alignItems: 'center',
+              boxShadow: 'var(--shadow-sm)',
+              background: 'var(--color-bg-secondary)'
             }}
           >
-            +{todayEarned} {t.points}
-          </p>
+            <div>
+              <h4 style={{ color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, letterSpacing: '0.05em', margin: 0, textTransform: 'uppercase' }}>
+                {t.earnedToday}
+              </h4>
+              <p style={{ margin: '6px 0 0', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <span style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 800, color: 'var(--color-accent-success)' }}>
+                  +{todayEarned}
+                </span>
+                <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                  {t.points}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          {/* Spent Today */}
+          <div
+            className="glass-panel"
+            style={{
+              padding: 'var(--space-4) var(--space-4)',
+              borderRadius: 'var(--radius-lg)',
+              borderLeft: '4px solid var(--color-accent-danger)',
+              display: 'flex',
+              alignItems: 'center',
+              boxShadow: 'var(--shadow-sm)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <div>
+              <h4 style={{ color: 'var(--color-text-muted)', fontSize: '10px', fontWeight: 700, letterSpacing: '0.05em', margin: 0, textTransform: 'uppercase' }}>
+                {t.spentToday}
+              </h4>
+              <p style={{ margin: '6px 0 0', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <span style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 800, color: 'var(--color-accent-danger)' }}>
+                  -{todaySpent}
+                </span>
+                <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                  {t.points}
+                </span>
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div
-          className="glass-panel"
-          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
-        >
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
-            {t.spentToday}
-          </h4>
-          <p
+        {/* Warning Alert if Balance is Negative */}
+        {balance < 0 && (
+          <div
+            className="glass-panel"
             style={{
-              fontSize: 'var(--font-size-3xl)',
-              fontWeight: 800,
+              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid rgba(239, 68, 68, 0.2)',
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
               color: 'var(--color-accent-danger)',
-              margin: 'var(--space-2) 0'
+              fontWeight: 600,
+              fontSize: 'var(--font-size-sm)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              flexShrink: 0
             }}
           >
-            -{todaySpent} {t.points}
-          </p>
-        </div>
+            ⚠️ {t.loanNegativeWarning}
+          </div>
+        )}
 
-        <div
-          className="glass-panel"
-          style={{ padding: 'var(--space-5)', borderRadius: 'var(--radius-lg)' }}
-        >
-          <h4 style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
-            {t.pendingTasks}
-          </h4>
-          <p
-            style={{
-              fontSize: 'var(--font-size-3xl)',
-              fontWeight: 800,
-              color: 'var(--color-accent-warning)',
-              margin: 'var(--space-2) 0'
-            }}
-          >
-            {pendingTasks.length}
-          </p>
-        </div>
-      </div>
-
-      {/* Warning Alert if Balance is Negative */}
-      {balance < 0 && (
+        {/* ROW 2: Active Loan Alert Banner */}
         <div
           className="glass-panel"
           style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid var(--color-accent-danger)',
-            padding: 'var(--space-4)',
+            padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-lg)',
-            color: 'var(--color-accent-danger)',
-            fontWeight: 600,
             display: 'flex',
             alignItems: 'center',
-            gap: 'var(--space-2)'
+            justifyContent: 'space-between',
+            gap: 'var(--space-4)',
+            boxShadow: 'var(--shadow-sm)',
+            flexShrink: 0,
+            background: 'rgba(99, 102, 241, 0.05)',
+            border: '1px solid rgba(99, 102, 241, 0.1)'
           }}
         >
-          ⚠️ {t.loanNegativeWarning}
-        </div>
-      )}
-
-      {/* Two-Column Grid for Tasks and Loans */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
-          gap: 'var(--space-4)'
-        }}
-      >
-        {/* Task Summary List */}
-        <div
-          className="glass-panel"
-          style={{ padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}
-        >
-          <h3 style={{ marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>
-            {t.pendingQueue}
-          </h3>
-          {pendingTasks.length === 0 ? (
-            <p style={{ color: 'var(--color-text-muted)' }}>{t.noPendingTasks}</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              {pendingTasks.slice(0, 4).map((task) => (
-                <div
-                  key={task.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: 'var(--space-3) var(--space-4)',
-                    background: 'var(--color-bg-secondary)',
-                    borderRadius: 'var(--radius-md)'
-                  }}
-                >
-                  <div>
-                    <h4 style={{ fontSize: 'var(--font-size-sm)' }}>{task.title}</h4>
-                    {task.definitionOfDone && (
-                      <p
-                        style={{
-                          fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-text-muted)',
-                          margin: '2px 0',
-                          fontStyle: 'italic'
-                        }}
-                      >
-                        🎯 DoD: {task.definitionOfDone}
-                      </p>
-                    )}
-                    <span
-                      style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}
-                    >
-                      {task.category === 'work'
-                        ? t.categoryWork
-                        : task.category === 'study'
-                          ? t.categoryStudy
-                          : task.category === 'health'
-                            ? t.categoryHealth
-                            : task.category === 'personal'
-                              ? t.categoryPersonal
-                              : task.category}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <span
-                      style={{
-                        color: 'var(--color-accent-success)',
-                        fontSize: 'var(--font-size-sm)',
-                        fontWeight: 600
-                      }}
-                    >
-                      +{task.pointsReward} {t.xp}
-                    </span>
-                  </div>
+          {activeLoans.length === 0 ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--color-bg-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: 'var(--shadow-sm)',
+                  border: '1px solid var(--color-border)',
+                  flexShrink: 0
+                }}>
+                  <CreditCardIcon />
                 </div>
-              ))}
-            </div>
+                <div>
+                  <h4 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+                    {t.loanTitle}
+                  </h4>
+                  <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
+                    {language === 'en' ? 'Up to 200 pts · 1-week repayment' : 'Tối đa 200đ · hoàn trả trong 1 tuần'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowGetLoanModal(true)}
+                className="btn"
+                style={{
+                  background: 'var(--color-bg-secondary)',
+                  color: 'var(--color-accent-primary)',
+                  border: '1.5px solid var(--color-accent-primary)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '6px 16px',
+                  fontSize: 'var(--font-size-sm)',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all var(--transition-fast)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(99, 102, 241, 0.05)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'var(--color-bg-secondary)'
+                }}
+              >
+                {t.loanGetBtn}
+              </button>
+            </>
+          ) : (
+            (() => {
+              const loan = activeLoans[0]
+              const totalDue = loan.principal + loan.interest
+              const timeLeft = getLoanRemainingTime(loan.createdAt)
+              const isOverdue = timeLeft.includes('Overdue') || timeLeft.includes('Quá hạn')
+              return (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0, flex: 1 }}>
+                    <div style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'var(--color-bg-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: 'var(--shadow-sm)',
+                      border: '1px solid var(--color-border)',
+                      flexShrink: 0
+                    }}>
+                      <CreditCardIcon />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h4 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+                          {language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
+                        </h4>
+                        <span style={{ fontSize: 'var(--font-size-md)', fontWeight: 800, color: 'var(--color-accent-danger)' }}>
+                          {totalDue}
+                        </span>
+                        <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                          {t.points}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            fontWeight: 700,
+                            color: isOverdue ? 'var(--color-accent-danger)' : 'var(--color-text-secondary)',
+                            padding: '2px 6px',
+                            borderRadius: 'var(--radius-sm)',
+                            background: isOverdue ? 'rgba(239,68,68,0.1)' : 'var(--color-bg-secondary)',
+                            border: isOverdue ? '1px solid rgba(239,68,68,0.2)' : '1px solid var(--color-border)'
+                          }}
+                        >
+                          {timeLeft}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', margin: '3px 0 0' }}>
+                        {t.loanPrincipal}: <b>{loan.principal}</b> · {t.loanInterest}: <b>{loan.interest}</b>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (balance <= 0) {
+                        setShowInsufficientPointsModal(true)
+                      } else {
+                        setShowRepayLoanModal(loan)
+                        setLoanRepayAmount(Math.min(balance, totalDue).toString())
+                      }
+                    }}
+                    className="btn"
+                    style={{
+                      background: isRepayHovered ? 'var(--color-accent-success)' : 'var(--color-bg-secondary)',
+                      color: isRepayHovered ? '#ffffff' : 'var(--color-accent-success)',
+                      border: '1.5px solid var(--color-accent-success)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '6px 16px',
+                      fontSize: 'var(--font-size-sm)',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transform: isRepayHovered ? 'translateY(-2px) scale(1.03)' : 'translateY(0) scale(1)',
+                      boxShadow: isRepayHovered ? '0 4px 12px rgba(16, 185, 129, 0.2)' : 'var(--shadow-sm)',
+                      transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}
+                    onMouseEnter={() => setIsRepayHovered(true)}
+                    onMouseLeave={() => setIsRepayHovered(false)}
+                  >
+                    {t.loanRepayBtn}
+                  </button>
+                </>
+              )
+            })()
           )}
         </div>
 
-        {/* Loan Center Panel */}
+        {/* ROW 3: Balance Trend Card */}
         <div
           className="glass-panel"
           style={{
-            padding: 'var(--space-6)',
+            padding: 'var(--space-5)',
             borderRadius: 'var(--radius-lg)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 'var(--space-4)'
+            gap: 'var(--space-3)',
+            flex: 1.3,
+            minHeight: 0,
+            boxShadow: 'var(--shadow-sm)',
+            overflow: 'hidden',
+            background: 'var(--color-bg-secondary)'
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: 'var(--font-size-lg)' }}>💳 {t.loanTitle}</h3>
-            <button
-              onClick={() => setShowGetLoanModal(true)}
-              className="btn btn-primary"
-              style={{ padding: '4px 12px', fontSize: 'var(--font-size-xs)' }}
-            >
-              ➕ {t.loanGetBtn}
-            </button>
+          <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <LineChartIcon /> {t.chartBalanceTrend}
+          </h3>
+          <div style={{ flex: 1, width: '100%', position: 'relative', minHeight: 0 }}>
+            {balanceTrend.length === 0 ? (
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-xs)' }}>
+                {t.chartNoData}
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={balanceTrend} margin={{ top: 15, right: 15, left: -25, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorBalance" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-accent-primary)" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="var(--color-accent-primary)" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    stroke="var(--color-text-muted)"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={10}
+                    tickFormatter={(str) => {
+                      if (!str) return ''
+                      const parts = str.split('-')
+                      return parts.length >= 3 ? `${parts[1]}/${parts[2]}` : str
+                    }}
+                  />
+                  <YAxis
+                    stroke="var(--color-text-muted)"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    dx={-10}
+                  />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="balance"
+                    stroke="var(--color-accent-primary)"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#colorBalance)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
+        </div>
 
+        {/* ROW 4: Bottom Side-by-Side Cards */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 'var(--space-4)',
+            flex: 1,
+            minHeight: 0
+          }}
+        >
+          {/* App Usage Donut */}
           <div
+            className="glass-panel"
             style={{
-              flex: 1,
+              padding: 'var(--space-4)',
+              borderRadius: 'var(--radius-lg)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-3)',
-              overflowY: 'auto',
-              maxHeight: '250px',
-              paddingRight: '2px'
+              boxShadow: 'var(--shadow-sm)',
+              overflow: 'hidden',
+              background: 'var(--color-bg-secondary)',
+              minHeight: 0
             }}
           >
-            <span
-              style={{
-                fontSize: 'var(--font-size-xs)',
-                color: 'var(--color-text-muted)',
-                fontWeight: 600
-              }}
-            >
-              {t.loanActiveList}
-            </span>
-            {activeLoans.length === 0 ? (
-              <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
-                {language === 'en'
-                  ? 'No active loans. Keep it up!'
-                  : 'Không có khoản vay nào. Hãy giữ vững phong độ!'}
-              </p>
-            ) : (
-              activeLoans.map((loan) => {
-                const totalDue = loan.principal + loan.interest
-                return (
-                  <div
-                    key={loan.id}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      padding: 'var(--space-3)',
-                      background: 'var(--color-bg-secondary)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--color-border)',
-                      gap: 'var(--space-2)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                    >
-                      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>
-                        {t.loanPrincipal}: {loan.principal} {t.points}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setShowRepayLoanModal(loan)
-                          setLoanRepayAmount(Math.min(balance, totalDue).toString())
-                        }}
-                        className="btn btn-ghost"
-                        style={{
-                          padding: '2px 10px',
-                          fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-accent-success)',
-                          borderColor: 'rgba(16, 185, 129, 0.3)'
-                        }}
-                        disabled={balance <= 0}
-                      >
-                        {t.loanRepayBtn}
-                      </button>
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 'var(--font-size-xs)',
-                        color: 'var(--color-text-secondary)'
-                      }}
-                    >
-                      <span>
-                        📈 {t.loanInterest}: {loan.interest} {t.points} (10%/day)
-                      </span>
-                      <span style={{ color: 'var(--color-accent-warning)', fontWeight: 600 }}>
-                        {language === 'en' ? 'Total Due:' : 'Tổng nợ:'} {totalDue} {t.points}
-                      </span>
-                    </div>
+            <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <ClockIcon /> {t.chartAppUsage}
+            </h3>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0, position: 'relative' }}>
+              {appUsage.length === 0 ? (
+                <div style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-xs)' }}>
+                  {t.chartNoData}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', gap: 'var(--space-3)', minHeight: 0 }}>
+                  <div style={{ width: '45%', height: '100%', position: 'relative', minHeight: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={appUsage}
+                          dataKey="pointsSpent"
+                          nameKey="appName"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius="60%"
+                          outerRadius="80%"
+                          paddingAngle={4}
+                        >
+                          {appUsage.map((_, index) => (
+                            <Cell key={`cell-${index}`} fill={APP_COLORS[index % APP_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip content={<AppUsageTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
                   </div>
-                )
-              })
-            )}
+                  {/* Custom Legend */}
+                  <div style={{ width: '55%', display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '100%', paddingRight: '2px' }}>
+                    {appUsage.map((entry, index) => {
+                      const color = APP_COLORS[index % APP_COLORS.length]
+                      const totalPoints = appUsage.reduce((sum, item) => sum + (item.pointsSpent || 0), 0)
+                      const percentage = totalPoints > 0 ? Math.round((entry.pointsSpent / totalPoints) * 100) : 0
+                      return (
+                        <div key={entry.appName} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                            <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {entry.appName}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
+                            {percentage}%
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Task Category Bar Chart */}
+          <div
+            className="glass-panel"
+            style={{
+              padding: 'var(--space-4)',
+              borderRadius: 'var(--radius-lg)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              boxShadow: 'var(--shadow-sm)',
+              overflow: 'hidden',
+              background: 'var(--color-bg-secondary)',
+              minHeight: 0
+            }}
+          >
+            <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <TargetIcon /> {t.chartTaskCategory}
+            </h3>
+            <div style={{ flex: 1, width: '100%', position: 'relative', minHeight: 0 }}>
+              {taskCategory.length === 0 ? (
+                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-xs)' }}>
+                  {t.chartNoData}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={taskCategory.map((item) => ({
+                    ...item,
+                    name: getCategoryLabel(item.category),
+                    color: getCategoryColor(item.category)
+                  }))} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      stroke="var(--color-text-muted)"
+                      fontSize={10}
+                      fontWeight={600}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke="var(--color-text-muted)"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                      allowDecimals={false}
+                    />
+                    <Tooltip content={<TaskCategoryTooltip />} />
+                    <Bar
+                      dataKey="count"
+                      radius={[4, 4, 0, 0]}
+                      barSize={18}
+                    >
+                      {taskCategory.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={getCategoryColor(entry.category)} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
+      {/* ── RIGHT COLUMN: Pending Queue (takes full height) ── */}
+      <div
+        className="glass-panel"
+        style={{
+          padding: 'var(--space-4)',
+          borderRadius: 'var(--radius-lg)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-4)',
+          height: '100%',
+          minHeight: 0,
+          boxShadow: 'var(--shadow-sm)',
+          background: 'var(--color-bg-secondary)',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Pending Queue Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ClipboardIcon /> {t.pendingQueue}
+          </h3>
+          <span style={{
+            fontSize: '11px',
+            fontWeight: 700,
+            color: '#ffffff',
+            background: 'var(--color-accent-warning)',
+            width: '20px',
+            height: '20px',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            lineHeight: 1
+          }}>
+            {pendingTasks.length}
+          </span>
+        </div>
+
+        {/* Task List (scrollable) */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-3)',
+            overflowY: 'auto',
+            flex: 1,
+            paddingRight: 'var(--space-1)',
+            minHeight: 0
+          }}
+        >
+          {pendingTasks.length === 0 ? (
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-xs)', textAlign: 'center', padding: 'var(--space-4)' }}>
+              {t.noPendingTasks}
+            </div>
+          ) : (
+            pendingTasks.map((task) => (
+              <div
+                key={task.id}
+                style={{
+                  padding: 'var(--space-3) var(--space-4)',
+                  background: 'var(--color-bg-primary)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
+                  flexShrink: 0,
+                  boxShadow: 'var(--shadow-sm)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 'var(--space-3)'
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <h4 style={{ fontSize: '13px', margin: 0, fontWeight: 700, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {task.title}
+                  </h4>
+                  <div style={{ color: 'var(--color-accent-success)', fontSize: 'var(--font-size-xs)', fontWeight: 700, marginTop: '4px' }}>
+                    +{task.pointsReward} {t.xp}
+                  </div>
+                </div>
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setEvidenceTaskId(task.id)
+                    setShowEvidenceModal(true)
+                  }}
+                  title={task.definitionOfDone || (language === 'en' ? 'Complete task' : 'Hoàn thành nhiệm vụ')}
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '4px',
+                    border: '2px solid var(--color-accent-success)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all var(--transition-fast)',
+                    flexShrink: 0
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent'
+                  }}
+                />
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* View All Tasks Button pinned to bottom */}
+        <button
+          onClick={() => navigate('tasks')}
+          className="btn"
+          style={{
+            background: 'rgba(139, 92, 246, 0.08)',
+            color: '#8b5cf6',
+            width: '100%',
+            fontWeight: 700,
+            borderRadius: 'var(--radius-md)',
+            padding: '10px 0',
+            border: 'none',
+            cursor: 'pointer',
+            transition: 'all var(--transition-fast)',
+            flexShrink: 0
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'rgba(139, 92, 246, 0.15)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'rgba(139, 92, 246, 0.08)'
+          }}
+        >
+          {language === 'en' ? 'View All Tasks' : 'Xem Tất Cả Nhiệm Vụ'}
+        </button>
+      </div>
+
       {/* Loan Modals */}
-      {(showGetLoanModal || showRepayLoanModal) && (
+      {(showGetLoanModal || showRepayLoanModal || showInsufficientPointsModal) && (
         <div
           style={{
             position: 'fixed',
@@ -387,8 +1131,8 @@ export const DashboardPage: React.FC = () => {
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(8px)',
+            background: 'rgba(0, 0, 0, 0.4)',
+            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -408,15 +1152,15 @@ export const DashboardPage: React.FC = () => {
                 flexDirection: 'column',
                 gap: 'var(--space-4)',
                 boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border-accent)',
+                borderColor: 'var(--color-border)',
                 background: 'var(--color-bg-secondary)',
                 animation: 'scaleIn var(--transition-fast)'
               }}
             >
-              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
+              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, margin: 0 }}>
                 💳 {t.loanConfirmTakeTitle}
               </h3>
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
                 {t.loanConfirmTakeDesc}
               </p>
 
@@ -437,7 +1181,7 @@ export const DashboardPage: React.FC = () => {
                           loanTakeAmount === amt
                             ? 'var(--gradient-primary)'
                             : 'var(--color-bg-tertiary)',
-                        color: 'var(--color-text-primary)',
+                        color: loanTakeAmount === amt ? '#ffffff' : 'var(--color-text-primary)',
                         border: '1px solid',
                         borderColor:
                           loanTakeAmount === amt
@@ -492,12 +1236,13 @@ export const DashboardPage: React.FC = () => {
                 style={{
                   fontSize: 'var(--font-size-lg)',
                   fontWeight: 700,
-                  color: 'var(--color-accent-success)'
+                  color: 'var(--color-accent-success)',
+                  margin: 0
                 }}
               >
                 💰 {t.loanRepayTitle}
               </h3>
-              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
                 {t.loanRepayDesc}
               </p>
 
@@ -574,6 +1319,346 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Insufficient Points Modal */}
+          {showInsufficientPointsModal && (
+            <div
+              className="glass-panel"
+              style={{
+                padding: 'var(--space-6)',
+                borderRadius: 'var(--radius-lg)',
+                maxWidth: '400px',
+                width: '90%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-4)',
+                boxShadow: 'var(--shadow-lg)',
+                borderColor: 'var(--color-accent-danger)',
+                background: 'var(--color-bg-secondary)',
+                animation: 'scaleIn var(--transition-fast)'
+              }}
+            >
+              <h3
+                style={{
+                  fontSize: 'var(--font-size-lg)',
+                  fontWeight: 700,
+                  color: 'var(--color-accent-danger)',
+                  margin: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                ⚠️ {language === 'en' ? 'Insufficient Points' : 'Không Đủ Điểm'}
+              </h3>
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                {language === 'en'
+                  ? 'You do not have enough Vault Credits to make a loan repayment. Earn points by completing your pending tasks first!'
+                  : 'Bạn không có đủ Điểm Tích Lũy để thanh toán khoản vay. Hãy hoàn thành các nhiệm vụ để tích lũy thêm điểm!'}
+              </p>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 'var(--space-3)',
+                  justifyContent: 'flex-end',
+                  marginTop: 'var(--space-2)'
+                }}
+              >
+                <button
+                  onClick={() => setShowInsufficientPointsModal(false)}
+                  className="btn btn-ghost"
+                >
+                  {language === 'en' ? 'Close' : 'Đóng'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowInsufficientPointsModal(false)
+                    navigate('tasks')
+                  }}
+                  className="btn btn-primary"
+                >
+                  {language === 'en' ? 'Go to Tasks' : 'Đi tới Nhiệm vụ'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Evidence Submission Modal */}
+      {showEvidenceModal && (
+        <div style={backdropStyle}>
+          <div
+            className="glass-panel animate-scale-in"
+            style={{
+              padding: 'var(--space-6)',
+              borderRadius: 'var(--radius-lg)',
+              maxWidth: '500px',
+              width: '90%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-lg)',
+              borderColor: 'var(--color-border-accent)',
+              background: 'var(--color-bg-secondary)'
+            }}
+          >
+            <h3
+              style={{
+                fontSize: 'var(--font-size-lg)',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                margin: 0
+              }}
+            >
+              🏆 {t.evidenceModalTitle}
+            </h3>
+            <p
+              style={{
+                fontSize: 'var(--font-size-xs)',
+                color: 'var(--color-text-secondary)',
+                margin: '0 0 var(--space-2) 0',
+                lineHeight: '1.4'
+              }}
+            >
+              {language === 'en'
+                ? 'Drag & drop or click (+) to upload (Max 9 images). Click any preview to see full image.'
+                : 'Kéo thả hoặc click vào ô trống (+) để tải lên (Tối đa 9 ảnh). Click vào ảnh xem trước để xem ảnh đầy đủ.'}
+            </p>
+
+            <input
+              type="file"
+              id="dashboard-evidence-file-input"
+              accept="image/*"
+              multiple
+              style={{ display: 'none' }}
+              onChange={handleFileChange}
+            />
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 'var(--space-3)',
+                marginTop: 'var(--space-1)'
+              }}
+            >
+              {Array.from({ length: 9 }).map((_, i) => {
+                const hasImage = i < evidencePreviews.length
+                if (hasImage) {
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        position: 'relative',
+                        aspectRatio: '1',
+                        borderRadius: 'var(--radius-md)',
+                        overflow: 'hidden',
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-bg-tertiary)',
+                        boxShadow: 'var(--shadow-sm)'
+                      }}
+                    >
+                      <img
+                        src={evidencePreviews[i]}
+                        alt={`Preview ${i}`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          cursor: 'zoom-in'
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setLightboxImage(evidencePreviews[i])
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRemoveFile(i)
+                        }}
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          right: '4px',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          background: 'rgba(239, 68, 68, 0.9)',
+                          color: 'white',
+                          border: 'none',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '10px',
+                          fontWeight: 'bold',
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )
+                } else {
+                  const isNextSlot = i === evidencePreviews.length
+                  return (
+                    <div
+                      key={i}
+                      onClick={() => document.getElementById('dashboard-evidence-file-input')?.click()}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      style={{
+                        aspectRatio: '1',
+                        borderRadius: 'var(--radius-md)',
+                        border:
+                          '2px dashed ' +
+                          (isDragging && isNextSlot
+                            ? 'var(--color-accent-primary-light)'
+                            : 'var(--color-border)'),
+                        background:
+                          isDragging && isNextSlot
+                            ? 'rgba(99, 102, 241, 0.1)'
+                            : 'var(--color-bg-tertiary)',
+                        cursor: 'pointer',
+                        transition: 'all var(--transition-fast)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '28px',
+                        fontWeight: 500,
+                        color: 'var(--color-text-muted)',
+                        userSelect: 'none',
+                        boxShadow: 'var(--shadow-sm)'
+                      }}
+                    >
+                      +
+                    </div>
+                  )
+                }
+              })}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <label
+                style={{
+                  fontSize: 'var(--font-size-sm)',
+                  color: 'var(--color-text-secondary)'
+                }}
+              >
+                {language === 'en' ? 'Notes (Optional):' : 'Ghi chú (Không bắt buộc):'}
+              </label>
+              <textarea
+                className="input-field"
+                placeholder={t.evidenceNotesLabel}
+                value={evidenceNotes}
+                onChange={(e) => setEvidenceNotes(e.target.value)}
+                style={{ width: '100%', minHeight: '60px', resize: 'vertical' }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                justifyContent: 'flex-end',
+                marginTop: 'var(--space-2)'
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEvidenceModal(false)
+                  resetEvidenceForm()
+                }}
+                className="btn btn-ghost"
+              >
+                {t.completeNo}
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitEvidence}
+                className="btn btn-primary"
+                disabled={evidencePaths.length === 0}
+              >
+                {t.completeYes}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.95)',
+            backdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 2000,
+            cursor: 'zoom-out',
+            animation: 'fadeIn var(--transition-fast)'
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLightboxImage(null)
+            }}
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              background: 'rgba(255, 255, 255, 0.1)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '50%',
+              width: '40px',
+              height: '40px',
+              fontSize: '18px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'background var(--transition-fast)'
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')
+            }
+          >
+            ✕
+          </button>
+          <img
+            src={lightboxImage}
+            alt="Full size evidence"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '75%',
+              maxHeight: '75%',
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-md)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+              cursor: 'default'
+            }}
+          />
         </div>
       )}
     </div>

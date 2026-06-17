@@ -1,5 +1,5 @@
 import { getDatabase } from '../database/connection'
-import { timePointsLedger, tasks } from '../database/schema'
+import { timePointsLedger, tasks, usageLogs, monitoredApps } from '../database/schema'
 import { sql, desc, eq } from 'drizzle-orm'
 
 export class PointsService {
@@ -90,4 +90,83 @@ export class PointsService {
       net: (earned?.total || 0) + (spent?.total || 0)
     }
   }
+
+  getBalanceTrend(days = 7) {
+    const dates: string[] = []
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      dates.push(d.toISOString().split('T')[0])
+    }
+    const startDate = dates[0]
+
+    const startingRes = this.db
+      .select({ total: sql<number>`SUM(amount)` })
+      .from(timePointsLedger)
+      .where(sql`date(created_at) < ${startDate}`)
+      .get()
+    let runningBalance = startingRes?.total || 0
+
+    const dailySums = this.db
+      .select({
+        dateStr: sql<string>`date(created_at)`,
+        dayAmount: sql<number>`SUM(amount)`
+      })
+      .from(timePointsLedger)
+      .where(sql`date(created_at) >= ${startDate}`)
+      .groupBy(sql`date(created_at)`)
+      .all()
+
+    const amountByDate = new Map<string, number>()
+    for (const row of dailySums) {
+      amountByDate.set(row.dateStr, row.dayAmount)
+    }
+
+    const trend = dates.map((d) => {
+      const amount = amountByDate.get(d) || 0
+      runningBalance += amount
+      return {
+        date: d,
+        balance: runningBalance,
+        change: amount
+      }
+    })
+
+    return trend
+  }
+
+  getAppUsageBreakdown(days = 7) {
+    const startDate = new Date()
+    startDate.setDate(startDate.getDate() - days)
+    const startDateStr = startDate.toISOString().split('T')[0]
+
+    const rows = this.db
+      .select({
+        appName: monitoredApps.name,
+        pointsSpent: sql<number>`SUM(usage_logs.points_spent)`,
+        durationSeconds: sql<number>`SUM(usage_logs.duration_seconds)`
+      })
+      .from(usageLogs)
+      .innerJoin(monitoredApps, eq(usageLogs.appId, monitoredApps.id))
+      .where(sql`date(usage_logs.started_at) >= ${startDateStr}`)
+      .groupBy(monitoredApps.name)
+      .all()
+
+    return rows
+  }
+
+  getTaskCategoryBreakdown() {
+    const rows = this.db
+      .select({
+        category: tasks.category,
+        count: sql<number>`COUNT(*)`
+      })
+      .from(tasks)
+      .where(eq(tasks.status, 'completed'))
+      .groupBy(tasks.category)
+      .all()
+
+    return rows
+  }
 }
+

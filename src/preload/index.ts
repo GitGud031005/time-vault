@@ -17,7 +17,10 @@ const api = {
     getBalance: () => ipcRenderer.invoke('points:getBalance'),
     getHistory: (page: number, limit: number) =>
       ipcRenderer.invoke('points:getHistory', page, limit),
-    getTodaySummary: () => ipcRenderer.invoke('points:getTodaySummary')
+    getTodaySummary: () => ipcRenderer.invoke('points:getTodaySummary'),
+    getBalanceTrend: (days: number) => ipcRenderer.invoke('points:getBalanceTrend', days),
+    getAppUsageBreakdown: (days: number) => ipcRenderer.invoke('points:getAppUsageBreakdown', days),
+    getTaskCategoryBreakdown: () => ipcRenderer.invoke('points:getTaskCategoryBreakdown')
   },
 
   // Monitored Apps

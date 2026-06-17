@@ -57,8 +57,8 @@ export const Header: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 var(--space-6)',
-          borderBottom: '1px solid var(--color-border)',
-          background: 'var(--color-bg-secondary)',
+          borderBottom: 'none',
+          background: 'var(--color-bg-primary)',
           WebkitAppRegion: 'drag'
         } as any
       }

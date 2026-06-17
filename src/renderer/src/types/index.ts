@@ -64,6 +64,9 @@ declare global {
         getBalance: () => Promise<number>
         getHistory: (page: number, limit: number) => Promise<{ entries: any[]; total: number }>
         getTodaySummary: () => Promise<{ earned: number; spent: number; net: number }>
+        getBalanceTrend: (days: number) => Promise<any[]>
+        getAppUsageBreakdown: (days: number) => Promise<any[]>
+        getTaskCategoryBreakdown: () => Promise<any[]>
       }
       apps: {
         getAll: () => Promise<MonitoredApp[]>

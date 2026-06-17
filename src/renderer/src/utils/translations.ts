@@ -121,7 +121,11 @@ export const translations = {
     loanRepayDesc: 'Enter the amount you wish to repay towards this loan:',
     loanRepayAmountLabel: 'Amount to pay (pts):',
     loanNegativeWarning:
-      'Your vault balance is negative! Earn points or request a loan to re-enable app access.'
+      'Your vault balance is negative! Earn points or request a loan to re-enable app access.',
+    chartBalanceTrend: 'Points Balance Trend (7 Days)',
+    chartAppUsage: 'App Points Drain (7 Days)',
+    chartTaskCategory: 'Completed Tasks by Category',
+    chartNoData: 'No data available'
   },
   vi: {
     // Navigation
@@ -246,7 +250,11 @@ export const translations = {
     loanRepayDesc: 'Nhập số điểm bạn muốn thanh toán cho khoản vay này:',
     loanRepayAmountLabel: 'Số điểm thanh toán:',
     loanNegativeWarning:
-      'Số dư tài khoản của bạn đang âm! Vui lòng hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục truy cập ứng dụng.'
+      'Số dư tài khoản của bạn đang âm! Vui lòng hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục truy cập ứng dụng.',
+    chartBalanceTrend: 'Xu Hướng Số Dư Điểm (7 Ngày)',
+    chartAppUsage: 'Điểm Tiêu Hao Cho Ứng Dụng (7 Ngày)',
+    chartTaskCategory: 'Nhiệm Vụ Đã Hoàn Thành Theo Danh Mục',
+    chartNoData: 'Không có dữ liệu'
   }
 }
 
