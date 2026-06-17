@@ -67,13 +67,13 @@ const getCategoryColor = (cat: string) => {
 }
 
 // Icons
-const CreditCardIcon = () => (
+const CreditCardIcon = ({ size = 18, color = "var(--color-accent-primary)" }) => (
   <svg
-    width="18"
-    height="18"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="var(--color-accent-primary)"
+    stroke={color}
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -148,6 +148,43 @@ const ClipboardIcon = () => (
   </svg>
 )
 
+const CoinsIcon = ({ size = 20, color = "#fff" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="8" cy="8" r="6" />
+    <circle cx="18" cy="18" r="4" />
+    <path d="M12 18a6 6 0 0 0-6-6" />
+  </svg>
+)
+
+const ArrowUpRightIcon = ({ size = 20, color = "#fff" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="7 7 17 7 17 17" />
+  </svg>
+)
+
+const ArrowDownLeftIcon = ({ size = 20, color = "#fff" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="17" y1="7" x2="7" y2="17" />
+    <polyline points="17 17 7 17 7 7" />
+  </svg>
+)
+
+const AwardIcon = ({ size = 20, color = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="8" r="7" />
+    <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+  </svg>
+)
+
+const AlertTriangleIcon = ({ size = 20, color = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </svg>
+)
+
 export const DashboardPage: React.FC = () => {
   const { balance, todayEarned, todaySpent, fetchTodaySummary, fetchBalance } = usePointsStore()
   const { tasks, fetchTasks, completeTask } = useTaskStore()
@@ -162,6 +199,7 @@ export const DashboardPage: React.FC = () => {
   const [loanTakeAmount, setLoanTakeAmount] = useState(50)
   const [showInsufficientPointsModal, setShowInsufficientPointsModal] = useState(false)
   const [isRepayHovered, setIsRepayHovered] = useState(false)
+  const [hoveredCheckbox, setHoveredCheckbox] = useState<string | null>(null)
 
   // Chart Analysis States
   const [balanceTrend, setBalanceTrend] = useState<any[]>([])
@@ -511,15 +549,13 @@ export const DashboardPage: React.FC = () => {
         >
           {/* Vault Credits */}
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
-              padding: 'var(--space-4) var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-4) var(--space-5)',
               borderLeft: '4px solid var(--color-accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              boxShadow: 'var(--shadow-sm)',
               background: 'var(--color-bg-secondary)'
             }}
           >
@@ -536,18 +572,30 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </p>
             </div>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              background: 'var(--gradient-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: 'var(--shadow-glow-primary)',
+              flexShrink: 0
+            }}>
+              <CoinsIcon size={20} color="#fff" />
+            </div>
           </div>
 
           {/* Earned Today */}
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
-              padding: 'var(--space-4) var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-4) var(--space-5)',
               borderLeft: '4px solid var(--color-accent-success)',
               display: 'flex',
               alignItems: 'center',
-              boxShadow: 'var(--shadow-sm)',
+              justifyContent: 'space-between',
               background: 'var(--color-bg-secondary)'
             }}
           >
@@ -564,18 +612,30 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </p>
             </div>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              background: 'var(--gradient-success)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: 'var(--shadow-glow-success)',
+              flexShrink: 0
+            }}>
+              <ArrowUpRightIcon size={20} color="#fff" />
+            </div>
           </div>
 
           {/* Spent Today */}
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
-              padding: 'var(--space-4) var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-4) var(--space-5)',
               borderLeft: '4px solid var(--color-accent-danger)',
               display: 'flex',
               alignItems: 'center',
-              boxShadow: 'var(--shadow-sm)',
+              justifyContent: 'space-between',
               background: 'var(--color-bg-secondary)'
             }}
           >
@@ -592,13 +652,26 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </p>
             </div>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              background: 'var(--gradient-danger)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 0 20px rgba(239, 68, 68, 0.15)',
+              flexShrink: 0
+            }}>
+              <ArrowDownLeftIcon size={20} color="#fff" />
+            </div>
           </div>
         </div>
 
         {/* Warning Alert if Balance is Negative */}
         {balance < 0 && (
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
               background: 'rgba(239, 68, 68, 0.08)',
               border: '1px solid rgba(239, 68, 68, 0.2)',
@@ -613,83 +686,86 @@ export const DashboardPage: React.FC = () => {
               flexShrink: 0
             }}
           >
-            ⚠️ {t.loanNegativeWarning}
+            <AlertTriangleIcon size={16} color="var(--color-accent-danger)" />
+            {t.loanNegativeWarning}
           </div>
         )}
 
         {/* ROW 2: Active Loan Alert Banner */}
-        <div
-          className="glass-panel"
-          style={{
-            padding: 'var(--space-3) var(--space-4)',
-            borderRadius: 'var(--radius-lg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-            boxShadow: 'var(--shadow-sm)',
-            flexShrink: 0,
-            background: 'rgba(99, 102, 241, 0.05)',
-            border: '1px solid rgba(99, 102, 241, 0.1)'
-          }}
-        >
-          {activeLoans.length === 0 ? (
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                <div style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--color-bg-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: 'var(--shadow-sm)',
-                  border: '1px solid var(--color-border)',
-                  flexShrink: 0
-                }}>
-                  <CreditCardIcon />
-                </div>
-                <div>
-                  <h4 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
-                    {t.loanTitle}
-                  </h4>
-                  <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
-                    {language === 'en' ? 'Up to 200 pts · 1-week repayment' : 'Tối đa 200đ · hoàn trả trong 1 tuần'}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowGetLoanModal(true)}
-                className="btn"
-                style={{
-                  background: 'var(--color-bg-secondary)',
-                  color: 'var(--color-accent-primary)',
-                  border: '1.5px solid var(--color-accent-primary)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '6px 16px',
-                  fontSize: 'var(--font-size-sm)',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all var(--transition-fast)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(99, 102, 241, 0.05)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--color-bg-secondary)'
-                }}
-              >
-                {t.loanGetBtn}
-              </button>
-            </>
-          ) : (
-            (() => {
-              const loan = activeLoans[0]
-              const totalDue = loan.principal + loan.interest
-              const timeLeft = getLoanRemainingTime(loan.createdAt)
-              const isOverdue = timeLeft.includes('Overdue') || timeLeft.includes('Quá hạn')
-              return (
+        {(() => {
+          const hasLoan = activeLoans.length > 0
+          const loan = activeLoans[0]
+          const totalDue = hasLoan ? loan.principal + loan.interest : 0
+          const timeLeft = hasLoan ? getLoanRemainingTime(loan.createdAt) : ''
+          const isOverdue = hasLoan && (timeLeft.includes('Overdue') || timeLeft.includes('Quá hạn'))
+
+          return (
+            <div
+              className={`glass-card ${isOverdue ? 'animate-border-glow' : ''}`}
+              style={{
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 'var(--space-4)',
+                flexShrink: 0,
+                background: isOverdue ? 'rgba(239, 68, 68, 0.05)' : 'rgba(99, 102, 241, 0.05)',
+                border: isOverdue ? '1px solid rgba(239, 68, 68, 0.2)' : '1px solid rgba(99, 102, 241, 0.1)',
+                transition: 'all var(--transition-base)'
+              }}
+            >
+              {!hasLoan ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <div style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'var(--color-bg-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: 'var(--shadow-sm)',
+                      border: '1px solid var(--color-border)',
+                      flexShrink: 0
+                    }}>
+                      <CreditCardIcon />
+                    </div>
+                    <div>
+                      <h4 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+                        {t.loanTitle}
+                      </h4>
+                      <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
+                        {language === 'en' ? 'Up to 200 pts · 1-week repayment' : 'Tối đa 200đ · hoàn trả trong 1 tuần'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowGetLoanModal(true)}
+                    className="btn"
+                    style={{
+                      background: 'var(--color-bg-secondary)',
+                      color: 'var(--color-accent-primary)',
+                      border: '1.5px solid var(--color-accent-primary)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '6px 16px',
+                      fontSize: 'var(--font-size-sm)',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(99, 102, 241, 0.05)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'var(--color-bg-secondary)'
+                    }}
+                  >
+                    {t.loanGetBtn}
+                  </button>
+                </>
+              ) : (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0, flex: 1 }}>
                     <div style={{
@@ -704,7 +780,7 @@ export const DashboardPage: React.FC = () => {
                       border: '1px solid var(--color-border)',
                       flexShrink: 0
                     }}>
-                      <CreditCardIcon />
+                      <CreditCardIcon color={isOverdue ? 'var(--color-accent-danger)' : 'var(--color-accent-primary)'} />
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -765,25 +841,21 @@ export const DashboardPage: React.FC = () => {
                     {t.loanRepayBtn}
                   </button>
                 </>
-              )
-            })()
-          )}
-        </div>
+              )}
+            </div>
+          )
+        })()}
 
         {/* ROW 3: Balance Trend Card */}
         <div
-          className="glass-panel"
+          className="glass-card"
           style={{
-            padding: 'var(--space-5)',
-            borderRadius: 'var(--radius-lg)',
             display: 'flex',
             flexDirection: 'column',
             gap: 'var(--space-3)',
             flex: 1.3,
             minHeight: 0,
-            boxShadow: 'var(--shadow-sm)',
-            overflow: 'hidden',
-            background: 'var(--color-bg-secondary)'
+            overflow: 'hidden'
           }}
         >
           <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -851,16 +923,13 @@ export const DashboardPage: React.FC = () => {
         >
           {/* App Usage Donut */}
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
               padding: 'var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-3)',
-              boxShadow: 'var(--shadow-sm)',
               overflow: 'hidden',
-              background: 'var(--color-bg-secondary)',
               minHeight: 0
             }}
           >
@@ -923,16 +992,13 @@ export const DashboardPage: React.FC = () => {
 
           {/* Task Category Bar Chart */}
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
               padding: 'var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-3)',
-              boxShadow: 'var(--shadow-sm)',
               overflow: 'hidden',
-              background: 'var(--color-bg-secondary)',
               minHeight: 0
             }}
           >
@@ -987,17 +1053,14 @@ export const DashboardPage: React.FC = () => {
 
       {/* ── RIGHT COLUMN: Pending Queue (takes full height) ── */}
       <div
-        className="glass-panel"
+        className="glass-card"
         style={{
           padding: 'var(--space-4)',
-          borderRadius: 'var(--radius-lg)',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-4)',
           height: '100%',
           minHeight: 0,
-          boxShadow: 'var(--shadow-sm)',
-          background: 'var(--color-bg-secondary)',
           overflow: 'hidden'
         }}
       >
@@ -1040,9 +1103,10 @@ export const DashboardPage: React.FC = () => {
               {t.noPendingTasks}
             </div>
           ) : (
-            pendingTasks.map((task) => (
+            pendingTasks.map((task, index) => (
               <div
                 key={task.id}
+                className={`animate-slide-in-right stagger-${(index % 8) + 1}`}
                 style={{
                   padding: 'var(--space-3) var(--space-4)',
                   background: 'var(--color-bg-primary)',
@@ -1053,7 +1117,8 @@ export const DashboardPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 'var(--space-3)'
+                  gap: 'var(--space-3)',
+                  transition: 'all var(--transition-fast)'
                 }}
               >
                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -1070,26 +1135,42 @@ export const DashboardPage: React.FC = () => {
                     setEvidenceTaskId(task.id)
                     setShowEvidenceModal(true)
                   }}
+                  onMouseEnter={() => setHoveredCheckbox(task.id)}
+                  onMouseLeave={() => setHoveredCheckbox(null)}
                   title={task.definitionOfDone || (language === 'en' ? 'Complete task' : 'Hoàn thành nhiệm vụ')}
                   style={{
-                    width: '18px',
-                    height: '18px',
-                    borderRadius: '4px',
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: 'var(--radius-sm)',
                     border: '2px solid var(--color-accent-success)',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     transition: 'all var(--transition-fast)',
-                    flexShrink: 0
+                    flexShrink: 0,
+                    background: hoveredCheckbox === task.id ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
+                    boxShadow: hoveredCheckbox === task.id ? '0 0 8px rgba(16, 185, 129, 0.3)' : 'none'
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'transparent'
-                  }}
-                />
+                >
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--color-accent-success)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      opacity: hoveredCheckbox === task.id ? 1 : 0,
+                      transform: hoveredCheckbox === task.id ? 'scale(1)' : 'scale(0.7)',
+                      transition: 'all var(--transition-fast)'
+                    }}
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
               </div>
             ))
           )}
@@ -1142,23 +1223,20 @@ export const DashboardPage: React.FC = () => {
           {/* Get Loan Modal */}
           {showGetLoanModal && (
             <div
-              className="glass-panel"
+              className="glass-card"
               style={{
                 padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
                 maxWidth: '400px',
                 width: '90%',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border)',
                 background: 'var(--color-bg-secondary)',
                 animation: 'scaleIn var(--transition-fast)'
               }}
             >
-              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, margin: 0 }}>
-                💳 {t.loanConfirmTakeTitle}
+              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <CreditCardIcon size={20} /> {t.loanConfirmTakeTitle}
               </h3>
               <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
                 {t.loanConfirmTakeDesc}
@@ -1217,17 +1295,15 @@ export const DashboardPage: React.FC = () => {
           {/* Repay Loan Modal */}
           {showRepayLoanModal && (
             <div
-              className="glass-panel"
+              className="glass-card"
               style={{
                 padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
                 maxWidth: '400px',
                 width: '90%',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-accent-success)',
+                border: '1px solid var(--color-accent-success)',
                 background: 'var(--color-bg-secondary)',
                 animation: 'scaleIn var(--transition-fast)'
               }}
@@ -1237,10 +1313,13 @@ export const DashboardPage: React.FC = () => {
                   fontSize: 'var(--font-size-lg)',
                   fontWeight: 700,
                   color: 'var(--color-accent-success)',
-                  margin: 0
+                  margin: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
                 }}
               >
-                💰 {t.loanRepayTitle}
+                <CoinsIcon size={20} color="var(--color-accent-success)" /> {t.loanRepayTitle}
               </h3>
               <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
                 {t.loanRepayDesc}
@@ -1323,17 +1402,15 @@ export const DashboardPage: React.FC = () => {
           {/* Insufficient Points Modal */}
           {showInsufficientPointsModal && (
             <div
-              className="glass-panel"
+              className="glass-card"
               style={{
                 padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
                 maxWidth: '400px',
                 width: '90%',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-accent-danger)',
+                border: '1px solid var(--color-accent-danger)',
                 background: 'var(--color-bg-secondary)',
                 animation: 'scaleIn var(--transition-fast)'
               }}
@@ -1349,7 +1426,7 @@ export const DashboardPage: React.FC = () => {
                   gap: '8px'
                 }}
               >
-                ⚠️ {language === 'en' ? 'Insufficient Points' : 'Không Đủ Điểm'}
+                <AlertTriangleIcon size={20} color="var(--color-accent-danger)" /> {language === 'en' ? 'Insufficient Points' : 'Không Đủ Điểm'}
               </h3>
               <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
                 {language === 'en'
@@ -1390,17 +1467,14 @@ export const DashboardPage: React.FC = () => {
       {showEvidenceModal && (
         <div style={backdropStyle}>
           <div
-            className="glass-panel animate-scale-in"
+            className="glass-card animate-scale-in"
             style={{
               padding: 'var(--space-6)',
-              borderRadius: 'var(--radius-lg)',
               maxWidth: '500px',
               width: '90%',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-4)',
-              boxShadow: 'var(--shadow-lg)',
-              borderColor: 'var(--color-border-accent)',
               background: 'var(--color-bg-secondary)'
             }}
           >
@@ -1414,7 +1488,7 @@ export const DashboardPage: React.FC = () => {
                 margin: 0
               }}
             >
-              🏆 {t.evidenceModalTitle}
+              <AwardIcon size={20} color="var(--color-accent-primary)" /> {t.evidenceModalTitle}
             </h3>
             <p
               style={{

@@ -5,6 +5,103 @@ import { translations } from '../utils/translations'
 import { endOfDay, endOfWeek, endOfMonth, endOfYear } from 'date-fns'
 import { Task } from '../types'
 
+const getCategoryColor = (cat: string) => {
+  switch (cat) {
+    case 'work':
+      return '#3b82f6' // Blue
+    case 'study':
+      return '#8b5cf6' // Violet
+    case 'health':
+      return '#10b981' // Emerald
+    case 'personal':
+      return '#f59e0b' // Amber
+    default:
+      return 'var(--color-accent-primary)'
+  }
+}
+
+const getCategoryBadgeStyles = (_cat: string) => {
+  return { bg: 'var(--color-bg-tertiary)', fg: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
+}
+
+const getDifficultyBadgeStyles = (_diff: string) => {
+  return { bg: 'var(--color-bg-tertiary)', fg: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
+}
+
+// Icons
+const PlusIcon = ({ size = 16, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+)
+
+const TargetIcon = ({ size = 14, color = 'var(--color-accent-primary)' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  </svg>
+)
+
+const ClockIcon = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+)
+
+const CheckIcon = ({ size = 12, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+)
+
+const FolderIcon = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+  </svg>
+)
+
+const LinkIcon = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+)
+
+const FileTextIcon = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="16" y1="13" x2="8" y2="13" />
+    <line x1="16" y1="17" x2="8" y2="17" />
+    <polyline points="10 9 9 9 8 9" />
+  </svg>
+)
+
+const AlertTriangleIcon = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </svg>
+)
+
+const AwardIcon = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="12" cy="8" r="7" />
+    <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+  </svg>
+)
+
+const SearchIcon = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+)
+
 const fileToBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -453,7 +550,7 @@ export const TasksPage: React.FC = () => {
             gap: 'var(--space-2)'
           }}
         >
-          ➕ {language === 'en' ? 'Add Task' : 'Thêm nhiệm vụ'}
+          <PlusIcon size={16} /> {language === 'en' ? 'Add Task' : 'Thêm nhiệm vụ'}
         </button>
       </div>
 
@@ -461,10 +558,9 @@ export const TasksPage: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {filteredTasks.length === 0 ? (
           <div
-            className="glass-panel"
+            className="glass-card"
             style={{
               padding: 'var(--space-8)',
-              borderRadius: 'var(--radius-lg)',
               textAlign: 'center',
               color: 'var(--color-text-muted)',
               fontSize: 'var(--font-size-sm)'
@@ -477,10 +573,13 @@ export const TasksPage: React.FC = () => {
         ) : (
           filteredTasks.map((task) => {
             const hasEvidence = task.status === 'completed' && task.evidenceType
+            const isCompleted = task.status === 'completed'
+            const isFailed = task.status === 'failed'
+            const isPending = task.status === 'pending'
             return (
               <div
                 key={task.id}
-                className="glass-panel"
+                className="glass-card"
                 onClick={() => {
                   if (hasEvidence) {
                     setShowEvidenceDetails(task)
@@ -490,39 +589,22 @@ export const TasksPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: 'var(--space-4) var(--space-5)',
-                  borderRadius: 'var(--radius-lg)',
+                  padding: 'var(--space-5) var(--space-6)',
+                  borderLeft: '4px solid ' + getCategoryColor(task.category),
                   cursor: hasEvidence ? 'pointer' : 'default',
-                  transition: 'background var(--transition-fast)'
-                }}
-                onMouseEnter={(e) => {
-                  if (hasEvidence) {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                  <input
-                    type="checkbox"
-                    checked={task.status === 'completed'}
-                    disabled={task.status === 'completed' || task.status === 'failed'}
-                    onChange={() => {
-                      setEvidenceTaskId(task.id)
-                      setShowEvidenceModal(true)
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                    style={{ width: '20px', height: '20px', cursor: 'pointer' }}
-                  />
                   <div>
                     <h3
                       style={{
                         fontSize: 'var(--font-size-base)',
-                        textDecoration: task.status === 'completed' ? 'line-through' : 'none',
+                        fontWeight: 700,
+                        letterSpacing: '-0.01em',
+                        marginBottom: '6px',
+                        textDecoration: isCompleted ? 'line-through' : 'none',
                         color:
-                          task.status === 'completed' || task.status === 'failed'
+                          isCompleted || isFailed
                             ? 'var(--color-text-muted)'
                             : 'var(--color-text-primary)'
                       }}
@@ -533,12 +615,17 @@ export const TasksPage: React.FC = () => {
                       <p
                         style={{
                           fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-text-muted)',
-                          margin: 'var(--space-1) 0 0 0',
-                          fontStyle: 'italic'
+                          color: 'var(--color-text-secondary)',
+                          margin: '0 0 8px 0',
+                          fontStyle: 'italic',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          opacity: 0.95
                         }}
                       >
-                        🎯 DoD: {task.definitionOfDone}
+                        <TargetIcon size={12} color="var(--color-text-muted)" /> 
+                        <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>DoD:</span> {task.definitionOfDone}
                       </p>
                     )}
                     <div
@@ -550,42 +637,96 @@ export const TasksPage: React.FC = () => {
                         flexWrap: 'wrap'
                       }}
                     >
-                      <span
-                        style={{
-                          fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-text-muted)'
-                        }}
-                      >
-                        {getLocalizedCategory(task.category)} •{' '}
-                        {getLocalizedDifficulty(task.difficulty)}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 'var(--font-size-xs)',
-                          padding: '2px 8px',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--color-bg-tertiary)',
-                          color: 'var(--color-text-secondary)'
-                        }}
-                      >
-                        {getLocalizedStatus(task.status)}
-                      </span>
+                      {/* Category Badge */}
+                      {(() => {
+                        const style = getCategoryBadgeStyles(task.category);
+                        return (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              padding: '2px 8px',
+                              borderRadius: 'var(--radius-sm)',
+                              background: style.bg,
+                              color: style.fg,
+                              border: style.border,
+                              letterSpacing: '0.04em',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: getCategoryColor(task.category), display: 'inline-block' }} />
+                            {getLocalizedCategory(task.category)}
+                          </span>
+                        );
+                      })()}
+
+                      {/* Difficulty Badge */}
+                      {(() => {
+                        const style = getDifficultyBadgeStyles(task.difficulty);
+                        return (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              padding: '2px 8px',
+                              borderRadius: 'var(--radius-sm)',
+                              background: style.bg,
+                              color: style.fg,
+                              border: style.border,
+                              display: 'inline-flex',
+                              alignItems: 'center'
+                            }}
+                          >
+                            {getLocalizedDifficulty(task.difficulty)}
+                          </span>
+                        );
+                      })()}
+
+                      {task.status !== 'pending' && (
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            background: task.status === 'completed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                            color: task.status === 'completed' ? 'var(--color-accent-success)' : 'var(--color-accent-danger)',
+                            border: task.status === 'completed' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)'
+                          }}
+                        >
+                          {getLocalizedStatus(task.status)}
+                        </span>
+                      )}
                       {task.dueDate && (
                         <span
                           style={{
-                            fontSize: 'var(--font-size-xs)',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '2px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            background: isPending && new Date(task.dueDate).getTime() - now <= 3600000
+                              ? 'rgba(239, 68, 68, 0.08)'
+                              : 'rgba(245, 158, 11, 0.08)',
+                            border: isPending && new Date(task.dueDate).getTime() - now <= 3600000
+                              ? '1px solid rgba(239, 68, 68, 0.2)'
+                              : '1px solid rgba(245, 158, 11, 0.2)',
                             color:
-                              task.status === 'pending' && new Date(task.dueDate).getTime() - now <= 3600000
+                              isPending && new Date(task.dueDate).getTime() - now <= 3600000
                                 ? 'var(--color-accent-danger)'
-                                : 'var(--color-accent-warning)',
-                            fontWeight: task.status === 'pending' && new Date(task.dueDate).getTime() - now <= 3600000 ? 'bold' : 'normal'
+                                : 'var(--color-accent-warning)'
                           }}
                         >
-                          ⏱️ {new Date(task.dueDate).toLocaleString()}
-                          {task.status === 'pending' && ` (${getRemainingTimeText(task.dueDate)})`}
+                          <ClockIcon size={12} color="currentColor" /> {new Date(task.dueDate).toLocaleString()}
+                          {isPending && ` (${getRemainingTimeText(task.dueDate)})`}
                         </span>
                       )}
-                      {task.status === 'completed' && task.evidenceType && (
+                      {isCompleted && task.evidenceType && (
                         <span
                           style={{
                             fontSize: 'var(--font-size-xs)',
@@ -616,11 +757,13 @@ export const TasksPage: React.FC = () => {
                               gap: '4px'
                             }}
                           >
-                            {task.evidenceType === 'file'
-                              ? '📁'
-                              : task.evidenceType === 'link'
-                                ? '🔗'
-                                : '📝'}{' '}
+                            {task.evidenceType === 'file' ? (
+                              <FolderIcon size={12} />
+                            ) : task.evidenceType === 'link' ? (
+                              <LinkIcon size={12} />
+                            ) : (
+                              <FileTextIcon size={12} />
+                            )}{' '}
                             {t.viewEvidence}
                           </button>
                         </span>
@@ -630,16 +773,23 @@ export const TasksPage: React.FC = () => {
                 </div>
 
                 <div
-                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {task.status === 'pending' && (
+                  {isPending && (
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn btn-success"
                       style={{
-                        padding: 'var(--space-2) var(--space-4)',
-                        fontSize: 'var(--font-size-xs)'
+                        padding: '8px 16px',
+                        fontSize: 'var(--font-size-xs)',
+                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)',
+                        borderRadius: 'var(--radius-md)',
+                        cursor: 'pointer'
                       }}
                       onClick={(e) => {
                         e.stopPropagation()
@@ -647,15 +797,29 @@ export const TasksPage: React.FC = () => {
                         setShowEvidenceModal(true)
                       }}
                     >
-                      ✔️ {language === 'en' ? 'Complete' : 'Hoàn thành'}
+                      <CheckIcon size={12} /> {language === 'en' ? 'Complete' : 'Hoàn thành'}
                     </button>
                   )}
-                  {task.status === 'failed' ? (
-                    <span style={{ color: 'var(--color-accent-danger)', fontWeight: 600 }}>
+                  {isFailed ? (
+                    <span
+                      style={{
+                        color: 'var(--color-accent-danger)',
+                        fontSize: 'var(--font-size-base)',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
                       -{task.pointsReward * 2} {t.pointsVal}
                     </span>
                   ) : (
-                    <span style={{ color: 'var(--color-accent-success)', fontWeight: 600 }}>
+                    <span
+                      style={{
+                        color: 'var(--color-accent-success)',
+                        fontSize: 'var(--font-size-base)',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
                       +{task.pointsReward} {t.pointsVal}
                     </span>
                   )}
@@ -670,7 +834,7 @@ export const TasksPage: React.FC = () => {
       {showCreateTaskModal && (
         <div style={backdropStyle}>
           <div
-            className="glass-panel animate-scale-in"
+            className="glass-card animate-scale-in"
             style={{
               padding: 'var(--space-6)',
               borderRadius: 'var(--radius-lg)',
@@ -685,8 +849,8 @@ export const TasksPage: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
-                📝 {language === 'en' ? 'Declare New Task' : 'Khai báo nhiệm vụ mới'}
+              <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <FileTextIcon size={20} color="var(--color-accent-primary)" /> {language === 'en' ? 'Declare New Task' : 'Khai báo nhiệm vụ mới'}
               </h3>
               <button
                 type="button"
@@ -860,7 +1024,7 @@ export const TasksPage: React.FC = () => {
       {showCommitConfirm && (
         <div style={{ ...backdropStyle, zIndex: 1050 }}>
           <div
-            className="glass-panel animate-scale-in"
+            className="glass-card animate-scale-in"
             style={{
               padding: 'var(--space-6)',
               borderRadius: 'var(--radius-lg)',
@@ -874,8 +1038,8 @@ export const TasksPage: React.FC = () => {
               background: 'var(--color-bg-secondary)'
             }}
           >
-            <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
-              ⚠️ {t.confirmTaskTitle}
+            <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <AlertTriangleIcon size={20} color="var(--color-accent-warning)" /> {t.confirmTaskTitle}
             </h3>
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
               {t.confirmTaskMessage}
@@ -907,7 +1071,7 @@ export const TasksPage: React.FC = () => {
       {showEvidenceModal && (
         <div style={backdropStyle}>
           <div
-            className="glass-panel animate-scale-in"
+            className="glass-card animate-scale-in"
             style={{
               padding: 'var(--space-6)',
               borderRadius: 'var(--radius-lg)',
@@ -930,7 +1094,7 @@ export const TasksPage: React.FC = () => {
                 gap: '8px'
               }}
             >
-              🏆 {t.evidenceModalTitle}
+              <AwardIcon size={20} color="var(--color-accent-success)" /> {t.evidenceModalTitle}
             </h3>
             <p
               style={{
@@ -1114,7 +1278,7 @@ export const TasksPage: React.FC = () => {
       {showEvidenceDetails && (
         <div style={backdropStyle}>
           <div
-            className="glass-panel animate-scale-in"
+            className="glass-card animate-scale-in"
             style={{
               padding: 'var(--space-6)',
               borderRadius: 'var(--radius-lg)',
@@ -1137,7 +1301,7 @@ export const TasksPage: React.FC = () => {
                 gap: '8px'
               }}
             >
-              🔍 {language === 'en' ? 'Work Evidence Details' : 'Chi tiết minh chứng công việc'}
+              <SearchIcon size={20} color="var(--color-accent-primary)" /> {language === 'en' ? 'Work Evidence Details' : 'Chi tiết minh chứng công việc'}
             </h3>
 
             <div

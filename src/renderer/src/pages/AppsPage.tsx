@@ -4,6 +4,51 @@ import { useUiStore } from '../stores/uiStore'
 import { usePointsStore } from '../stores/pointsStore'
 import { translations } from '../utils/translations'
 
+const SearchIcon = ({ size = 18, color = 'var(--color-accent-primary)' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+)
+
+const RefreshCwIcon = ({ size = 12, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <polyline points="23 4 23 10 17 10" />
+    <polyline points="1 20 1 14 7 14" />
+    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+  </svg>
+)
+
+const ShieldIcon = ({ size = 18, color = 'var(--color-accent-primary)' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+  </svg>
+)
+
+const AlertTriangleIcon = ({ size = 18, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </svg>
+)
+
+const CoinsIcon = ({ size = 18, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="8" cy="8" r="6" />
+    <circle cx="18" cy="18" r="4" />
+    <path d="M12 18a6 6 0 0 0-6-6" />
+  </svg>
+)
+
+const XCircleIcon = ({ size = 16, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="15" y1="9" x2="9" y2="15" />
+    <line x1="9" y1="9" x2="15" y2="15" />
+  </svg>
+)
+
 export const AppsPage: React.FC = () => {
   const { apps, fetchApps, addApp, removeApp } = useAppStore()
   const { language } = useUiStore()
@@ -166,11 +211,10 @@ export const AppsPage: React.FC = () => {
     >
       {/* Left Column: Installed Applications (Main Area) */}
       <div
-        className="glass-panel"
+        className="glass-card"
         style={{
           flex: 1,
           padding: 'var(--space-5)',
-          borderRadius: 'var(--radius-lg)',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-4)',
@@ -179,17 +223,25 @@ export const AppsPage: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 600 }}>
-            🔍 {t.runningAppsTitle}
+          <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <SearchIcon /> {t.runningAppsTitle}
           </h3>
           <button
             type="button"
             onClick={handleScan}
             disabled={isScanning}
             className="btn btn-ghost"
-            style={{ padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--font-size-xs)' }}
+            style={{
+              padding: '6px 12px',
+              fontSize: 'var(--font-size-xs)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              borderRadius: 'var(--radius-sm)'
+            }}
           >
-            {isScanning ? t.scanningProcs : `🔄 ${language === 'en' ? 'Refresh' : 'Tải lại'}`}
+            <RefreshCwIcon size={12} />
+            {isScanning ? t.scanningProcs : (language === 'en' ? 'Refresh' : 'Tải lại')}
           </button>
         </div>
 
@@ -228,16 +280,12 @@ export const AppsPage: React.FC = () => {
             filteredApps.map((appItem) => (
               <div
                 key={appItem.processName}
-                className="process-row"
+                className="glass-card process-row"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   padding: 'var(--space-4)',
-                  background: 'var(--color-bg-secondary)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--color-border)',
-                  transition: 'all var(--transition-fast)',
                   gap: 'var(--space-3)'
                 }}
               >
@@ -294,13 +342,11 @@ export const AppsPage: React.FC = () => {
                       icon: appItem.icon
                     })
                   }}
-                  className="btn btn-ghost"
+                  className="btn btn-primary"
                   style={{
                     width: '100%',
                     padding: 'var(--space-2)',
-                    fontSize: 'var(--font-size-xs)',
-                    color: 'var(--color-accent-primary-light)',
-                    border: '1px solid var(--color-border)'
+                    fontSize: 'var(--font-size-xs)'
                   }}
                 >
                   + {t.quickTrack}
@@ -313,11 +359,10 @@ export const AppsPage: React.FC = () => {
 
       {/* Right Column: Monitored Targets (Side Area) */}
       <div
-        className="glass-panel"
+        className="glass-card"
         style={{
           flex: '0 0 280px',
           padding: 'var(--space-5)',
-          borderRadius: 'var(--radius-lg)',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-4)',
@@ -325,8 +370,8 @@ export const AppsPage: React.FC = () => {
           overflow: 'hidden'
         }}
       >
-        <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 600 }}>
-          🛡️ {language === 'en' ? 'Monitored' : 'Giám sát'} ({apps.length})
+        <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <ShieldIcon /> {language === 'en' ? 'Monitored' : 'Giám sát'} ({apps.length})
         </h3>
 
         <div
@@ -356,14 +401,11 @@ export const AppsPage: React.FC = () => {
             apps.map((app) => (
               <div
                 key={app.id}
-                className="process-row"
+                className="glass-card process-row"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
                   padding: 'var(--space-3)',
-                  background: 'var(--color-bg-secondary)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border)',
                   gap: 'var(--space-2)'
                 }}
               >
@@ -424,10 +466,16 @@ export const AppsPage: React.FC = () => {
                       background: 'transparent',
                       border: 'none',
                       cursor: 'pointer',
-                      fontSize: '1rem',
+                      fontSize: '1.1rem',
                       color: 'var(--color-text-muted)',
-                      padding: 'var(--space-1)'
+                      padding: 'var(--space-1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'color var(--transition-fast)'
                     }}
+                    onMouseEnter={(e) => e.currentTarget.style.color = 'var(--color-accent-danger)'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = 'var(--color-text-muted)'}
                   >
                     ✕
                   </button>
@@ -478,17 +526,14 @@ export const AppsPage: React.FC = () => {
           {/* Add App Modal */}
           {pendingAddApp && (
             <div
-              className="glass-panel"
+              className="glass-card"
               style={{
                 padding: 'var(--space-6)',
-                borderRadius: 'var(--radius-lg)',
                 maxWidth: '450px',
                 width: '90%',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 'var(--space-4)',
-                boxShadow: 'var(--shadow-lg)',
-                borderColor: 'var(--color-border-accent)',
                 background: 'var(--color-bg-secondary)',
                 animation: 'scaleIn var(--transition-fast)'
               }}
@@ -497,10 +542,15 @@ export const AppsPage: React.FC = () => {
                 style={{
                   fontSize: 'var(--font-size-lg)',
                   fontWeight: 700,
-                  color: 'var(--color-accent-warning-light)'
+                  color: 'var(--color-accent-warning)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  margin: 0
                 }}
               >
-                ⚠️ {language === 'en' ? 'Confirm App Monitoring' : 'Xác Nhận Theo Dõi Ứng Dụng'}
+                <AlertTriangleIcon color="var(--color-accent-warning)" />
+                {language === 'en' ? 'Confirm App Monitoring' : 'Xác Nhận Theo Dõi Ứng Dụng'}
               </h3>
 
               <div
@@ -588,17 +638,15 @@ export const AppsPage: React.FC = () => {
 
               return (
                 <div
-                  className="glass-panel"
+                  className="glass-card"
                   style={{
                     padding: 'var(--space-6)',
-                    borderRadius: 'var(--radius-lg)',
                     maxWidth: '450px',
                     width: '90%',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 'var(--space-4)',
-                    boxShadow: 'var(--shadow-lg)',
-                    borderColor: 'var(--color-border-accent)',
+                    border: '1px solid var(--color-accent-danger)',
                     background: 'var(--color-bg-secondary)',
                     animation: 'scaleIn var(--transition-fast)'
                   }}
@@ -607,10 +655,15 @@ export const AppsPage: React.FC = () => {
                     style={{
                       fontSize: 'var(--font-size-lg)',
                       fontWeight: 700,
-                      color: 'var(--color-accent-danger-light)'
+                      color: 'var(--color-accent-danger)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      margin: 0
                     }}
                   >
-                    💸 {language === 'en' ? 'Remove Monitored App' : 'Gỡ Bỏ Ứng Dụng Giám Sát'}
+                    <CoinsIcon color="var(--color-accent-danger)" />
+                    {language === 'en' ? 'Remove Monitored App' : 'Gỡ Bỏ Ứng Dụng Giám Sát'}
                   </h3>
 
                   <p
@@ -690,10 +743,13 @@ export const AppsPage: React.FC = () => {
                       style={{
                         fontSize: 'var(--font-size-xs)',
                         color: 'var(--color-accent-danger)',
-                        fontWeight: 500
+                        fontWeight: 500,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
                       }}
                     >
-                      ❌{' '}
+                      <XCircleIcon color="var(--color-accent-danger)" size={14} />
                       {language === 'en'
                         ? `Insufficient points. You need at least ${tax} points. Complete tasks or borrow points to proceed.`
                         : `Không đủ điểm. Bạn cần ít nhất ${tax} điểm. Hoàn thành nhiệm vụ hoặc vay điểm để tiếp tục.`}

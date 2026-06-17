@@ -109,6 +109,24 @@ const SettingsIcon = () => (
   </svg>
 )
 
+const AlertIcon = ({ className = '', size = 16, color = 'var(--color-accent-danger)' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </svg>
+)
+
 export const Sidebar: React.FC = () => {
   const { currentPage, navigate, isSidebarCollapsed, language } = useUiStore()
   const { balance } = usePointsStore()
@@ -157,7 +175,8 @@ export const Sidebar: React.FC = () => {
         padding: 'var(--space-4) var(--space-3)',
         borderRight: '1px solid var(--color-border)',
         position: 'relative',
-        background: 'var(--color-bg-secondary)'
+        background: 'var(--color-bg-secondary)',
+        zIndex: 10
       }}
     >
       {/* Brand Header */}
@@ -195,21 +214,14 @@ export const Sidebar: React.FC = () => {
             <button
               key={item.page}
               onClick={() => navigate(item.page)}
+              className={`nav-item ${isActive ? 'nav-item-active' : ''}`}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-4)',
-                padding: 'var(--space-3) var(--space-4)',
-                background: isActive ? 'var(--gradient-primary)' : 'transparent',
-                color: isActive ? '#fff' : 'var(--color-text-secondary)',
                 border: 'none',
-                borderRadius: 'var(--radius-md)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: 'var(--font-size-sm)',
-                textAlign: 'left',
-                transition: 'all var(--transition-fast)',
-                boxShadow: isActive ? '0 4px 12px rgba(99, 102, 241, 0.25)' : 'none'
+                background: 'transparent',
+                width: '100%',
+                justifyContent: isSidebarCollapsed ? 'center' : 'flex-start',
+                padding: isSidebarCollapsed ? 'var(--space-3) 0' : 'var(--space-3) var(--space-4)',
+                textAlign: 'left'
               }}
             >
               <span style={{ display: 'flex', alignItems: 'center' }}>{item.icon}</span>
@@ -221,7 +233,7 @@ export const Sidebar: React.FC = () => {
 
       {/* Points Meter */}
       <div
-        className="glass-panel"
+        className="glass-card"
         style={{
           padding: 'var(--space-4)',
           borderRadius: 'var(--radius-lg)',
@@ -296,10 +308,14 @@ export const Sidebar: React.FC = () => {
                 color: 'var(--color-accent-danger)',
                 fontWeight: 'bold',
                 textAlign: 'center',
-                width: '100%'
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center'
               }}
             >
-              🚨 {totalOwed}
+              <AlertIcon size={14} />
+              <span style={{ marginLeft: '4px' }}>{totalOwed}</span>
             </div>
           ) : (
             <div
@@ -311,14 +327,15 @@ export const Sidebar: React.FC = () => {
                 fontSize: 'var(--font-size-xs)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '2px',
+                gap: '4px',
                 color: 'var(--color-accent-danger)'
               }}
             >
-              <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                ⚠️ {language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
+              <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AlertIcon size={14} />
+                {language === 'en' ? 'Active Loan:' : 'Khoản vay:'}
               </span>
-              <span style={{ fontWeight: 600 }}>
+              <span style={{ fontWeight: 600, paddingLeft: '20px' }}>
                 {totalOwed} {t.points} (10%/day)
               </span>
             </div>
