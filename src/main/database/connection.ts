@@ -76,9 +76,9 @@ function seedMockData(database: typeof db) {
       { id: randomUUID(), title: 'Meal Prep for Weekdays', category: 'health', difficulty: 'easy', pointsReward: 10, status: 'completed', createdAt: getDateOffsetISO(0, 11), completedAt: getDateOffsetISO(0, 12) },
       
       // Pending
-      { id: randomUUID(), title: 'Write Integration Test Coverage', category: 'work', difficulty: 'medium', pointsReward: 20, status: 'pending', createdAt: getDateOffsetISO(1, 9), definitionOfDone: 'All test files run green with >80% coverage.' },
-      { id: randomUUID(), title: 'Practice Advanced CSS Layouts', category: 'study', difficulty: 'easy', pointsReward: 10, status: 'pending', createdAt: getDateOffsetISO(0, 10), definitionOfDone: 'Build a glassmorphic dashboard demo card.' },
-      { id: randomUUID(), title: 'Yoga Stretch Session', category: 'health', difficulty: 'easy', pointsReward: 10, status: 'pending', createdAt: getDateOffsetISO(0, 15), definitionOfDone: 'Follow 20-min routine on YouTube.' }
+      { id: randomUUID(), title: 'Write Integration Test Coverage', category: 'work', difficulty: 'medium', pointsReward: 20, status: 'pending', createdAt: getDateOffsetISO(1, 9), dueDate: getDateOffsetISO(-2, 17), definitionOfDone: 'All test files run green with >80% coverage.' },
+      { id: randomUUID(), title: 'Practice Advanced CSS Layouts', category: 'study', difficulty: 'easy', pointsReward: 10, status: 'pending', createdAt: getDateOffsetISO(0, 10), dueDate: getDateOffsetISO(-1, 23, 59), definitionOfDone: 'Build a glassmorphic dashboard demo card.' },
+      { id: randomUUID(), title: 'Yoga Stretch Session', category: 'health', difficulty: 'easy', pointsReward: 10, status: 'pending', createdAt: getDateOffsetISO(0, 15), dueDate: getDateOffsetISO(0, 23, 59), definitionOfDone: 'Follow 20-min routine on YouTube.' }
     ]
 
     for (const t of taskData) {
@@ -191,6 +191,11 @@ function initializeTables(sqlite: Database.Database) {
   } catch (e) {}
   try {
     sqlite.exec(`ALTER TABLE loans ADD COLUMN penalty_applied INTEGER DEFAULT 0;`)
+  } catch (e) {}
+
+  // Enforce that all existing pending tasks have a due date if they don't have one
+  try {
+    sqlite.exec(`UPDATE tasks SET due_date = datetime(created_at, '+1 day') WHERE due_date IS NULL AND status = 'pending';`)
   } catch (e) {}
 
   sqlite.exec(`

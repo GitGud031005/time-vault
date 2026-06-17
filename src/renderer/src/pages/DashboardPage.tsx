@@ -1122,7 +1122,7 @@ export const DashboardPage: React.FC = () => {
                 }}
               >
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h4 style={{ fontSize: '13px', margin: 0, fontWeight: 700, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <h4 style={{ fontSize: '13px', margin: 0, fontWeight: 700, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>
                     {task.title}
                   </h4>
                   <div style={{ color: 'var(--color-accent-success)', fontSize: 'var(--font-size-xs)', fontWeight: 700, marginTop: '4px' }}>

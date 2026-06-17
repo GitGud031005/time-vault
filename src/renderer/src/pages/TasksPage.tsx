@@ -5,28 +5,74 @@ import { translations } from '../utils/translations'
 import { endOfDay, endOfWeek, endOfMonth, endOfYear } from 'date-fns'
 import { Task } from '../types'
 
-const getCategoryColor = (cat: string) => {
-  switch (cat) {
-    case 'work':
-      return '#3b82f6' // Blue
-    case 'study':
-      return '#8b5cf6' // Violet
-    case 'health':
-      return '#10b981' // Emerald
-    case 'personal':
-      return '#f59e0b' // Amber
+
+const getDifficultyStars = (diff: string) => {
+  switch (diff) {
+    case 'easy':
+      return 1
+    case 'medium':
+      return 2
+    case 'hard':
+      return 3
+    case 'epic':
+      return 4
     default:
-      return 'var(--color-accent-primary)'
+      return 2
   }
 }
 
-const getCategoryBadgeStyles = (_cat: string) => {
-  return { bg: 'var(--color-bg-tertiary)', fg: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
+const StarRating: React.FC<{ difficulty: 'easy' | 'medium' | 'hard' | 'epic'; tooltip: string }> = ({ difficulty, tooltip }) => {
+  const starCount = getDifficultyStars(difficulty)
+
+  return (
+    <div
+      className={`task-star-rating difficulty-${difficulty}`}
+      title={tooltip}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        background: 'rgba(255, 255, 255, 0.03)',
+        padding: '4px 10px',
+        borderRadius: 'var(--radius-full)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.15)',
+        transition: 'all 200ms ease',
+        cursor: 'default'
+      }}
+    >
+      {/* Stars */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+        {Array.from({ length: 4 }).map((_, i) => {
+          const isFilled = i < starCount
+          return (
+            <svg
+              key={i}
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              style={{
+                transition: 'transform 200ms ease',
+                transform: isFilled ? 'scale(1)' : 'scale(0.9)',
+                opacity: isFilled ? 1 : 0.25,
+                flexShrink: 0
+              }}
+            >
+              <path
+                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                fill={isFilled ? '#eab308' : 'transparent'}
+                stroke={isFilled ? '#eab308' : 'var(--color-text-muted)'}
+                strokeWidth={isFilled ? '1' : '1.5'}
+                strokeLinejoin="round"
+              />
+            </svg>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
-const getDifficultyBadgeStyles = (_diff: string) => {
-  return { bg: 'var(--color-bg-tertiary)', fg: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
-}
 
 // Icons
 const PlusIcon = ({ size = 16, color = 'currentColor' }) => (
@@ -587,114 +633,87 @@ export const TasksPage: React.FC = () => {
                 }}
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: 'var(--space-5) var(--space-6)',
-                  borderLeft: '4px solid ' + getCategoryColor(task.category),
+                  alignItems: 'stretch',
+                  padding: 0,
                   cursor: hasEvidence ? 'pointer' : 'default',
+                  overflow: 'hidden',
+                  minHeight: '112px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                  <div>
-                    <h3
-                      style={{
-                        fontSize: 'var(--font-size-base)',
-                        fontWeight: 700,
-                        letterSpacing: '-0.01em',
-                        marginBottom: '6px',
-                        textDecoration: isCompleted ? 'line-through' : 'none',
-                        color:
-                          isCompleted || isFailed
-                            ? 'var(--color-text-muted)'
-                            : 'var(--color-text-primary)'
-                      }}
-                    >
-                      {task.title}
-                    </h3>
-                    {task.definitionOfDone && (
-                      <p
+                {/* Rotated Category Vertical Strip */}
+                <div className={`task-category-strip cat-${task.category}`}>
+                  <span className="task-category-text">
+                    {getLocalizedCategory(task.category)}
+                  </span>
+                </div>
+
+                {/* Right Side Content Area */}
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: 'var(--space-4) var(--space-6)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                    <div>
+                      <h3
                         style={{
-                          fontSize: 'var(--font-size-xs)',
-                          color: 'var(--color-text-secondary)',
-                          margin: '0 0 8px 0',
-                          fontStyle: 'italic',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          opacity: 0.95
+                          fontSize: 'var(--font-size-base)',
+                          fontWeight: 700,
+                          letterSpacing: '-0.01em',
+                          marginBottom: '6px',
+                          textDecoration: isCompleted ? 'line-through' : 'none',
+                          textTransform: 'uppercase',
+                          color:
+                            isCompleted || isFailed
+                              ? 'var(--color-text-muted)'
+                              : 'var(--color-text-primary)'
                         }}
                       >
-                        <TargetIcon size={12} color="var(--color-text-muted)" /> 
-                        <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>DoD:</span> {task.definitionOfDone}
-                      </p>
-                    )}
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: 'var(--space-3)',
-                        alignItems: 'center',
-                        marginTop: 'var(--space-1)',
-                        flexWrap: 'wrap'
-                      }}
-                    >
-                      {/* Category Badge */}
-                      {(() => {
-                        const style = getCategoryBadgeStyles(task.category);
-                        return (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              textTransform: 'uppercase',
-                              padding: '2px 8px',
-                              borderRadius: 'var(--radius-sm)',
-                              background: style.bg,
-                              color: style.fg,
-                              border: style.border,
-                              letterSpacing: '0.04em',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px'
-                            }}
-                          >
-                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: getCategoryColor(task.category), display: 'inline-block' }} />
-                            {getLocalizedCategory(task.category)}
-                          </span>
-                        );
-                      })()}
+                        {task.title}
+                      </h3>
+                      {task.definitionOfDone && (
+                        <p
+                          style={{
+                            fontSize: 'var(--font-size-xs)',
+                            color: 'var(--color-text-secondary)',
+                            margin: '0 0 8px 0',
+                            fontStyle: 'italic',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            opacity: 0.95
+                          }}
+                        >
+                          <TargetIcon size={12} color="var(--color-text-muted)" /> 
+                          <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>DoD:</span> {task.definitionOfDone}
+                        </p>
+                      )}
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 'var(--space-3)',
+                          alignItems: 'center',
+                          marginTop: 'var(--space-1)',
+                          flexWrap: 'wrap'
+                        }}
+                      >
+                        {/* Difficulty Stars */}
+                        <StarRating difficulty={task.difficulty as any} tooltip={getLocalizedDifficulty(task.difficulty)} />
 
-                      {/* Difficulty Badge */}
-                      {(() => {
-                        const style = getDifficultyBadgeStyles(task.difficulty);
-                        return (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              padding: '2px 8px',
-                              borderRadius: 'var(--radius-sm)',
-                              background: style.bg,
-                              color: style.fg,
-                              border: style.border,
-                              display: 'inline-flex',
-                              alignItems: 'center'
-                            }}
-                          >
-                            {getLocalizedDifficulty(task.difficulty)}
-                          </span>
-                        );
-                      })()}
-
-                      {task.status !== 'pending' && (
+                      {task.status !== 'pending' && task.status !== 'completed' && (
                         <span
                           style={{
                             fontSize: '11px',
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 'var(--radius-sm)',
-                            background: task.status === 'completed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                            color: task.status === 'completed' ? 'var(--color-accent-success)' : 'var(--color-accent-danger)',
-                            border: task.status === 'completed' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)'
+                            background: 'rgba(239, 68, 68, 0.12)',
+                            color: 'var(--color-accent-danger)',
+                            border: '1px solid rgba(239, 68, 68, 0.2)'
                           }}
                         >
                           {getLocalizedStatus(task.status)}
@@ -825,7 +844,8 @@ export const TasksPage: React.FC = () => {
                   )}
                 </div>
               </div>
-            )
+            </div>
+          )
           })
         )}
       </div>
@@ -1517,6 +1537,32 @@ export const TasksPage: React.FC = () => {
           />
         </div>
       )}
+
+      {/* Global SVG Gradients for Stars */}
+      <svg width="0" height="0" style={{ position: 'absolute', zIndex: -1 }}>
+        <defs>
+          {/* Easy: Emerald */}
+          <linearGradient id="star-grad-easy" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#34d399" />
+            <stop offset="100%" stopColor="#059669" />
+          </linearGradient>
+          {/* Medium: Violet */}
+          <linearGradient id="star-grad-medium" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#a78bfa" />
+            <stop offset="100%" stopColor="#7c3aed" />
+          </linearGradient>
+          {/* Hard: Amber */}
+          <linearGradient id="star-grad-hard" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fbbf24" />
+            <stop offset="100%" stopColor="#d97706" />
+          </linearGradient>
+          {/* Epic: Rose/Red */}
+          <linearGradient id="star-grad-epic" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fb7185" />
+            <stop offset="100%" stopColor="#e11d48" />
+          </linearGradient>
+        </defs>
+      </svg>
     </div>
   )
 }

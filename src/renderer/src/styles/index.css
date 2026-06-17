@@ -267,3 +267,84 @@ select.input-field {
   background: var(--color-bg-tertiary) !important;
   border-color: var(--color-accent-primary-light) !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Category Vertical Strip — Simple Clean Design
+   ═══════════════════════════════════════════════════════════════ */
+
+.task-category-strip {
+  width: 48px;
+  min-width: 48px;
+  color: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
+  flex-shrink: 0;
+  position: relative;
+  transition: filter var(--transition-fast) ease;
+}
+
+.task-category-strip.cat-work {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+}
+.task-category-strip.cat-study {
+  background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
+}
+.task-category-strip.cat-health {
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+}
+.task-category-strip.cat-personal {
+  background: linear-gradient(180deg, #fbbf24 0%, #b45309 100%);
+}
+.task-category-strip.cat-general {
+  background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+}
+
+.task-category-text {
+  transform: rotate(-90deg);
+  white-space: nowrap;
+  display: block;
+  z-index: 1;
+  font-family: var(--font-family);
+}
+
+.glass-card:hover .task-category-strip {
+  filter: brightness(1.1);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Star Rating — Simple Clean Design
+   ═══════════════════════════════════════════════════════════════ */
+
+.task-star-rating {
+  transition: all var(--transition-fast) ease;
+}
+
+.glass-card:hover .task-star-rating {
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.glass-card:hover .task-star-rating svg {
+  transform: scale(1.08) !important;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .task-category-strip,
+  .task-category-text,
+  .task-star-rating,
+  .task-star-rating svg {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+
+
