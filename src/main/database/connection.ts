@@ -46,10 +46,11 @@ function seedMockData(database: typeof db) {
 
     // 1. Insert Monitored Apps
     const apps = [
-      { id: randomUUID(), name: 'Google Chrome', processName: 'chrome.exe', category: 'entertainment', pointsPerMinute: 2 },
-      { id: randomUUID(), name: 'YouTube', processName: 'youtube.exe', category: 'entertainment', pointsPerMinute: 5 },
-      { id: randomUUID(), name: 'Steam Games', processName: 'steam.exe', category: 'gaming', pointsPerMinute: 8 },
-      { id: randomUUID(), name: 'Discord', processName: 'discord.exe', category: 'social', pointsPerMinute: 3 }
+      { id: randomUUID(), name: 'Microsoft Edge', processName: 'msedge.exe', category: 'entertainment', pointsPerMinute: 2 },
+      { id: randomUUID(), name: 'Epic Games Launcher', processName: 'epicgameslauncher.exe', category: 'gaming', pointsPerMinute: 4 },
+      { id: randomUUID(), name: 'Wireshark', processName: 'wireshark.exe', category: 'other', pointsPerMinute: 3 },
+      { id: randomUUID(), name: 'Splashtop', processName: 'swxdagent.exe', category: 'other', pointsPerMinute: 2 },
+      { id: randomUUID(), name: 'Blasphemous', processName: 'blasphemous.exe', category: 'gaming', pointsPerMinute: 8 }
     ]
 
     for (const appItem of apps) {
@@ -88,47 +89,47 @@ function seedMockData(database: typeof db) {
     // Day -7: Initial
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 100, reason: 'Initial balance transfer', createdAt: getDateOffsetISO(7, 0) }).run()
     
-    // Day -6: Earn +40 (Task 1), Spend -20 (Chrome)
+    // Day -6: Earn +40 (Task 1), Spend -20 (Microsoft Edge)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 40, reason: 'Declared Completed: Refactor Database Schema', referenceId: taskData[0].id, createdAt: getDateOffsetISO(6, 17) }).run()
     const log1Id = randomUUID()
     database.insert(schema.usageLogs).values({ id: log1Id, appId: apps[0].id, startedAt: getDateOffsetISO(6, 19, 0), endedAt: getDateOffsetISO(6, 19, 10), durationSeconds: 600, pointsSpent: 20 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -20, reason: 'Monitored App Usage: Google Chrome', referenceId: log1Id, createdAt: getDateOffsetISO(6, 19, 10) }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -20, reason: 'Monitored App Usage: Microsoft Edge', referenceId: log1Id, createdAt: getDateOffsetISO(6, 19, 10) }).run()
 
-    // Day -5: Earn +20 (Task 2), Spend -15 (Discord)
+    // Day -5: Earn +20 (Task 2), Spend -15 (Wireshark)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 20, reason: 'Declared Completed: Study TypeScript Utility Types', referenceId: taskData[1].id, createdAt: getDateOffsetISO(5, 12) }).run()
     const log2Id = randomUUID()
-    database.insert(schema.usageLogs).values({ id: log2Id, appId: apps[3].id, startedAt: getDateOffsetISO(5, 15, 0), endedAt: getDateOffsetISO(5, 15, 5), durationSeconds: 300, pointsSpent: 15 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -15, reason: 'Monitored App Usage: Discord', referenceId: log2Id, createdAt: getDateOffsetISO(5, 15, 5) }).run()
+    database.insert(schema.usageLogs).values({ id: log2Id, appId: apps[2].id, startedAt: getDateOffsetISO(5, 15, 0), endedAt: getDateOffsetISO(5, 15, 5), durationSeconds: 300, pointsSpent: 15 }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -15, reason: 'Monitored App Usage: Wireshark', referenceId: log2Id, createdAt: getDateOffsetISO(5, 15, 5) }).run()
 
-    // Day -4: Earn +10 (Task 3), Spend -50 (Steam)
+    // Day -4: Earn +10 (Task 3), Spend -50 (Blasphemous)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 10, reason: 'Declared Completed: Morning HIIT Cardio', referenceId: taskData[2].id, createdAt: getDateOffsetISO(4, 8) }).run()
     const log3Id = randomUUID()
-    database.insert(schema.usageLogs).values({ id: log3Id, appId: apps[2].id, startedAt: getDateOffsetISO(4, 20, 0), endedAt: getDateOffsetISO(4, 20, 6), durationSeconds: 375, pointsSpent: 50 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -50, reason: 'Monitored App Usage: Steam Games', referenceId: log3Id, createdAt: getDateOffsetISO(4, 20, 6) }).run()
+    database.insert(schema.usageLogs).values({ id: log3Id, appId: apps[4].id, startedAt: getDateOffsetISO(4, 20, 0), endedAt: getDateOffsetISO(4, 20, 6), durationSeconds: 375, pointsSpent: 50 }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -50, reason: 'Monitored App Usage: Blasphemous', referenceId: log3Id, createdAt: getDateOffsetISO(4, 20, 6) }).run()
 
-    // Day -3: Earn +10 (Task 4), Spend -25 (YouTube)
+    // Day -3: Earn +10 (Task 4), Spend -25 (Splashtop)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 10, reason: 'Declared Completed: Clean and Organize Workdesk', referenceId: taskData[3].id, createdAt: getDateOffsetISO(3, 19) }).run()
     const log4Id = randomUUID()
-    database.insert(schema.usageLogs).values({ id: log4Id, appId: apps[1].id, startedAt: getDateOffsetISO(3, 21, 0), endedAt: getDateOffsetISO(3, 21, 5), durationSeconds: 300, pointsSpent: 25 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -25, reason: 'Monitored App Usage: YouTube', referenceId: log4Id, createdAt: getDateOffsetISO(3, 21, 5) }).run()
+    database.insert(schema.usageLogs).values({ id: log4Id, appId: apps[3].id, startedAt: getDateOffsetISO(3, 21, 0), endedAt: getDateOffsetISO(3, 21, 5), durationSeconds: 300, pointsSpent: 25 }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -25, reason: 'Monitored App Usage: Splashtop', referenceId: log4Id, createdAt: getDateOffsetISO(3, 21, 5) }).run()
 
-    // Day -2: Earn +80 (Task 5), Spend -30 (Chrome)
+    // Day -2: Earn +80 (Task 5), Spend -30 (Microsoft Edge)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 80, reason: 'Declared Completed: Implement Recharts Dashboards', referenceId: taskData[4].id, createdAt: getDateOffsetISO(2, 18) }).run()
     const log5Id = randomUUID()
     database.insert(schema.usageLogs).values({ id: log5Id, appId: apps[0].id, startedAt: getDateOffsetISO(2, 20, 0), endedAt: getDateOffsetISO(2, 20, 15), durationSeconds: 900, pointsSpent: 30 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -30, reason: 'Monitored App Usage: Google Chrome', referenceId: log5Id, createdAt: getDateOffsetISO(2, 20, 15) }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -30, reason: 'Monitored App Usage: Microsoft Edge', referenceId: log5Id, createdAt: getDateOffsetISO(2, 20, 15) }).run()
 
-    // Day -1: Earn +20 (Task 6), Spend -40 (Steam)
+    // Day -1: Earn +20 (Task 6), Spend -40 (Blasphemous)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 20, reason: 'Declared Completed: Read Clean Architecture Chap 1-3', referenceId: taskData[5].id, createdAt: getDateOffsetISO(1, 16) }).run()
     const log6Id = randomUUID()
-    database.insert(schema.usageLogs).values({ id: log6Id, appId: apps[2].id, startedAt: getDateOffsetISO(1, 19, 0), endedAt: getDateOffsetISO(1, 19, 5), durationSeconds: 300, pointsSpent: 40 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -40, reason: 'Monitored App Usage: Steam Games', referenceId: log6Id, createdAt: getDateOffsetISO(1, 19, 5) }).run()
+    database.insert(schema.usageLogs).values({ id: log6Id, appId: apps[4].id, startedAt: getDateOffsetISO(1, 19, 0), endedAt: getDateOffsetISO(1, 19, 5), durationSeconds: 300, pointsSpent: 40 }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -40, reason: 'Monitored App Usage: Blasphemous', referenceId: log6Id, createdAt: getDateOffsetISO(1, 19, 5) }).run()
 
-    // Day 0: Earn +10 (Task 7), Spend -10 (Discord)
+    // Day 0: Earn +10 (Task 7), Spend -10 (Wireshark)
     database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: 10, reason: 'Declared Completed: Meal Prep for Weekdays', referenceId: taskData[6].id, createdAt: getDateOffsetISO(0, 12) }).run()
     const log7Id = randomUUID()
-    database.insert(schema.usageLogs).values({ id: log7Id, appId: apps[3].id, startedAt: getDateOffsetISO(0, 14, 0), endedAt: getDateOffsetISO(0, 14, 3), durationSeconds: 200, pointsSpent: 10 }).run()
-    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -10, reason: 'Monitored App Usage: Discord', referenceId: log7Id, createdAt: getDateOffsetISO(0, 14, 3) }).run()
+    database.insert(schema.usageLogs).values({ id: log7Id, appId: apps[2].id, startedAt: getDateOffsetISO(0, 14, 0), endedAt: getDateOffsetISO(0, 14, 3), durationSeconds: 200, pointsSpent: 10 }).run()
+    database.insert(schema.timePointsLedger).values({ id: randomUUID(), amount: -10, reason: 'Monitored App Usage: Wireshark', referenceId: log7Id, createdAt: getDateOffsetISO(0, 14, 3) }).run()
 
     // 4. Insert an Active Loan
     database.insert(schema.loans).values({
@@ -188,6 +189,9 @@ function initializeTables(sqlite: Database.Database) {
   try {
     sqlite.exec(`ALTER TABLE installed_apps_cache ADD COLUMN icon TEXT;`)
   } catch (e) {}
+  try {
+    sqlite.exec(`ALTER TABLE loans ADD COLUMN penalty_applied INTEGER DEFAULT 0;`)
+  } catch (e) {}
 
   sqlite.exec(`
 
@@ -233,7 +237,8 @@ function initializeTables(sqlite: Database.Database) {
       interest INTEGER NOT NULL DEFAULT 0,
       status TEXT DEFAULT 'active',
       created_at TEXT DEFAULT (datetime('now')),
-      last_interest_applied_at TEXT DEFAULT (datetime('now'))
+      last_interest_applied_at TEXT DEFAULT (datetime('now')),
+      penalty_applied INTEGER DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS installed_apps_cache (

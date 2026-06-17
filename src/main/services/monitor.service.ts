@@ -79,10 +79,13 @@ export class MonitorService {
     // 0.1 Accrue interest for active loans
     const accruedInterest = this.loanService.accrueInterest()
 
+    // 0.15 Check loan deadlines and apply penalties
+    const loanPenaltiesApplied = this.loanService.checkLoanDeadlines()
+
     // 0.2 Check and award daily reward
     const dailyAwarded = this.checkDailyReward()
 
-    if (expiredCount > 0 || accruedInterest > 0 || dailyAwarded) {
+    if (expiredCount > 0 || accruedInterest > 0 || loanPenaltiesApplied > 0 || dailyAwarded) {
       this.notifyRenderer('points:updated', this.pointsService.getBalance())
       this.notifyRenderer('loans:updated')
     }

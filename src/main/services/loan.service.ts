@@ -117,4 +117,34 @@ export class LoanService {
 
     return interestAccruedTotal
   }
+
+  checkLoanDeadlines(): number {
+    const active = this.getActiveLoans()
+    const now = new Date()
+    let penaltiesAppliedCount = 0
+
+    for (const loan of active) {
+      if (loan.penaltyApplied === 1) continue
+
+      const created = new Date(loan.createdAt || new Date().toISOString())
+      const deadline = new Date(created.getTime() + 7 * 24 * 60 * 60 * 1000)
+
+      if (now > deadline) {
+        const penaltyAmount = loan.principal + loan.interest
+        this.pointsService.spendPoints(penaltyAmount, 'loan_penalty', loan.id, true)
+
+        this.db
+          .update(loans)
+          .set({
+            penaltyApplied: 1
+          })
+          .where(eq(loans.id, loan.id))
+          .run()
+
+        penaltiesAppliedCount++
+      }
+    }
+
+    return penaltiesAppliedCount
+  }
 }

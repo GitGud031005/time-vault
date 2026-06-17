@@ -99,7 +99,7 @@ declare global {
         repay: (id: string, amount: number) => Promise<Loan>
       }
       on: (channel: string, callback: (...args: any[]) => void) => void
-      removeListener: (channel: string) => void
+      removeListener: (channel: string, callback?: (...args: any[]) => void) => void
     }
   }
 }

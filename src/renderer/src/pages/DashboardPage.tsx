@@ -220,8 +220,8 @@ export const DashboardPage: React.FC = () => {
     window.api.on('points:updated', handleUpdate)
 
     return () => {
-      window.api.removeListener('loans:updated')
-      window.api.removeListener('points:updated')
+      window.api.removeListener('loans:updated', handleUpdate)
+      window.api.removeListener('points:updated', handleUpdate)
     }
   }, [])
 

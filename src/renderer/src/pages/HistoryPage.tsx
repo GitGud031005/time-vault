@@ -25,6 +25,12 @@ export const HistoryPage: React.FC = () => {
         return language === 'en' ? 'Bonus Balance' : 'Điểm Thưởng Khởi Đầu'
       case 'manual_adjust':
         return language === 'en' ? 'Manual Adjustment' : 'Điều Chỉnh Thủ Công'
+      case 'loan_taken':
+        return language === 'en' ? 'Loan Taken' : 'Nhận Khoản Vay'
+      case 'loan_repayment':
+        return language === 'en' ? 'Loan Repayment' : 'Thanh Toán Khoản Vay'
+      case 'loan_penalty':
+        return language === 'en' ? 'Loan Overdue Penalty' : 'Phạt Quá Hạn Khoản Vay'
       default:
         return entry.reason.replace('_', ' ')
     }

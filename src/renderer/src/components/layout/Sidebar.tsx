@@ -132,7 +132,7 @@ export const Sidebar: React.FC = () => {
     }
     return () => {
       if (window.api.removeListener) {
-        window.api.removeListener('loans:updated')
+        window.api.removeListener('loans:updated', fetchActiveLoans)
       }
     }
   }, [])

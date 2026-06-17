@@ -82,7 +82,8 @@ export const loans = sqliteTable('loans', {
   interest: integer('interest').notNull().default(0),
   status: text('status').default('active'), // 'active' | 'paid'
   createdAt: text('created_at').default(sql`(datetime('now'))`),
-  lastInterestAppliedAt: text('last_interest_applied_at').default(sql`(datetime('now'))`)
+  lastInterestAppliedAt: text('last_interest_applied_at').default(sql`(datetime('now'))`),
+  penaltyApplied: integer('penalty_applied').default(0) // 1 = true, 0 = false
 })
 
 // Installed Apps Cache Table

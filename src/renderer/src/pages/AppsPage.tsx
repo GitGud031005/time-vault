@@ -29,15 +29,17 @@ export const AppsPage: React.FC = () => {
     fetchApps()
     fetchBalance()
 
+    const handleInstalledUpdated = (freshList: any[]) => {
+      setInstalledApps(freshList || [])
+      setIsScanning(false)
+    }
+
     if (window.api.on) {
-      window.api.on('apps:installedUpdated', (freshList: any[]) => {
-        setInstalledApps(freshList || [])
-        setIsScanning(false)
-      })
+      window.api.on('apps:installedUpdated', handleInstalledUpdated)
     }
     return () => {
       if (window.api.removeListener) {
-        window.api.removeListener('apps:installedUpdated')
+        window.api.removeListener('apps:installedUpdated', handleInstalledUpdated)
       }
     }
   }, [])

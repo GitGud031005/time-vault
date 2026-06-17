@@ -116,7 +116,7 @@ export const translations = {
     loanSelectAmount: 'Select Loan Amount:',
     loanConfirmTakeTitle: 'Confirm Loan Request',
     loanConfirmTakeDesc:
-      'Taking a loan will immediately credit your vault, but interest will accumulate at 10% daily until paid back in full.',
+      'Taking a loan will immediately credit your vault, but interest will accumulate at 10% daily until paid back in full. You must repay the loan within 7 days, otherwise a penalty equal to the total owed (principal + interest) will be applied.',
     loanRepayTitle: 'Repay Loan',
     loanRepayDesc: 'Enter the amount you wish to repay towards this loan:',
     loanRepayAmountLabel: 'Amount to pay (pts):',
@@ -245,7 +245,7 @@ export const translations = {
     loanSelectAmount: 'Chọn số lượng vay:',
     loanConfirmTakeTitle: 'Xác Nhận Vay Điểm',
     loanConfirmTakeDesc:
-      'Khoản vay sẽ lập tức cộng điểm vào kho của bạn, nhưng lãi suất 10% mỗi ngày sẽ tích lũy cho đến khi được thanh toán đầy đủ.',
+      'Khoản vay sẽ lập tức cộng điểm vào kho của bạn, nhưng lãi suất 10% mỗi ngày sẽ tích lũy cho đến khi được thanh toán đầy đủ. Bạn phải hoàn trả khoản vay trong vòng 7 ngày, nếu không sẽ bị phạt một lượng điểm tương đương với tổng nợ (nợ gốc + lãi).',
     loanRepayTitle: 'Thanh Toán Khoản Vay',
     loanRepayDesc: 'Nhập số điểm bạn muốn thanh toán cho khoản vay này:',
     loanRepayAmountLabel: 'Số điểm thanh toán:',

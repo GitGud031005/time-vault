@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+const listenersMap = new Map<string, Map<(...args: any[]) => void, (...args: any[]) => void>>()
+
 const api = {
   // Tasks
   tasks: {
@@ -75,12 +77,37 @@ const api = {
       'apps:installedUpdated'
     ]
     if (allowed.includes(channel)) {
-      ipcRenderer.on(channel, (_event, ...args) => callback(...args))
+      const wrapper = (_event: any, ...args: any[]) => callback(...args)
+      
+      if (!listenersMap.has(channel)) {
+        listenersMap.set(channel, new Map())
+      }
+      listenersMap.get(channel)!.set(callback, wrapper)
+      
+      ipcRenderer.on(channel, wrapper)
     }
   },
 
-  removeListener: (channel: string) => {
-    ipcRenderer.removeAllListeners(channel)
+  removeListener: (channel: string, callback?: (...args: any[]) => void) => {
+    if (callback) {
+      const channelMap = listenersMap.get(channel)
+      if (channelMap && channelMap.has(callback)) {
+        const wrapper = channelMap.get(callback)
+        if (wrapper) {
+          ipcRenderer.removeListener(channel, wrapper)
+          channelMap.delete(callback)
+        }
+      }
+    } else {
+      const channelMap = listenersMap.get(channel)
+      if (channelMap) {
+        for (const wrapper of channelMap.values()) {
+          ipcRenderer.removeListener(channel, wrapper)
+        }
+        listenersMap.delete(channel)
+      }
+      ipcRenderer.removeAllListeners(channel)
+    }
   }
 }
 

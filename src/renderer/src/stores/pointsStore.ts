@@ -51,7 +51,7 @@ export const usePointsStore = create<PointsState>((set, get) => ({
 
     // Return unsubscriber
     return () => {
-      window.api.removeListener('points:updated')
+      window.api.removeListener('points:updated', updateHandler)
     }
   }
 }))
